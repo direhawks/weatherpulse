@@ -1,2 +1,29 @@
-# weatherpulse
-Home Assistant weather card with animated forecasts, automatic source switching and customizable five or seven-day layouts.
+# WeatherPulse
+
+An animated Home Assistant dashboard card for current conditions and a five- or seven-day forecast. New cards start with five days in **Weather strips**. Choose any of the ten layouts under **Design and size** and tap a day for details.
+
+![WeatherPulse with simulated weather data](assets/preview.png)
+
+## Installation
+
+In HACS, add `direhawks/weatherpulse` as a custom **Dashboard** repository. Install WeatherPulse, refresh Home Assistant and add the card in the dashboard editor.
+
+For a manual installation, copy [weatherpulse-card.js](https://github.com/direhawks/weatherpulse/releases/latest/download/weatherpulse-card.js) to `/config/www/` and register `/local/weatherpulse-card.js` as a JavaScript module.
+
+## Configuration
+
+Select your main weather entity. A second weather entity and a local temperature sensor are optional. The editor offers Danish and English labels, layout and size controls, colours, opacity, display options and animation settings.
+
+```yaml
+type: custom:weatherpulse-card
+entity: weather.home
+fallback_entity: weather.backup
+temperature_entity: sensor.outdoor_temperature
+days: 5
+layout: 2
+```
+
+- The card switches to the backup if the primary is missing, unknown or unavailable, or if only the backup has a usable forecast. It switches back when the primary recovers.
+- The outdoor sensor overrides the current temperature. The active weather provider supplies the reading if the sensor is unavailable.
+- The forecast uses the days the provider supplies. For interval-only sources, the card groups available intervals by local date, shows their temperature range, total reported precipitation and highest interval probability, and uses the icon closest to noon. Partial days can cover just a few hours.
+- WeatherPulse uses the Home Assistant weather entities you already have. No separate key or external artwork is required.
