@@ -14,6 +14,8 @@ For a manual installation, copy [weatherpulse-card.js](https://github.com/direha
 
 Select your main weather entity. A second weather entity and a local temperature sensor are optional. The editor offers Danish and English labels, layout and size controls, colours, opacity, display options and animation settings.
 
+Open **Outer margins** to set extra space above, to the right, below or to the left of the card. The four sliders (`margin_top`, `margin_right`, `margin_bottom`, `margin_left`) default to 0 and accept 0–64 px.
+
 ```yaml
 type: custom:weatherpulse-card
 entity: weather.home

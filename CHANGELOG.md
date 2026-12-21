@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Set the top, right, bottom and left margins independently with live sliders from 0 to 64 px in the dashboard editor.
+- Reset all four margins together. Existing cards keep their spacing by default.
+
 ## 1.0.0
 
 - WeatherPulse brings current conditions and a five- or seven-day forecast to one Home Assistant dashboard card.

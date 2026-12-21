@@ -1,4 +1,4 @@
-:host{display:block;width:100%;min-width:0}
+:host{display:block;width:100%;min-width:0;box-sizing:border-box;padding:var(--wp-margins,0)}
 *{box-sizing:border-box;min-width:0}
 ha-card{display:block;position:relative;overflow:hidden;width:min(var(--width),100%);margin:0 auto;
   container-type:inline-size;border-radius:var(--radius);background:var(--paper);color:var(--fg);

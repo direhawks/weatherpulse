@@ -176,6 +176,35 @@ def check_editor(page, card):
     editor.locator('[data-key="design"] button[data-reset]').click()
     expect(editor.locator('[name="width"]')).to_be_hidden()
     assert "scale_y" not in page.evaluate("window.changed")
+    # Outer spacing must be independent from the internal padding and column width.
+    editor.locator('[data-key="margins"] summary').click()
+    inset = editor.locator('[data-key="margins"]')
+    expect(inset.locator("summary")).to_have_text("Ydre marginer")
+    expect(inset.locator("input")).to_have_count(4)
+
+    def geometry():
+        return card.evaluate('''card => {
+          const outer = card.getBoundingClientRect();
+          const inner = card.shadowRoot.querySelector('ha-card').getBoundingClientRect();
+          return [inner.top - outer.top, outer.right - inner.right, outer.bottom - inner.bottom,
+            inner.left - outer.left, outer.width, card.getCardSize(), Math.ceil(outer.height / 50)];
+        }''')
+
+    initial = geometry()
+    assert initial[:4] == [0, 0, 0, 0]
+    for side, n in zip(("top", "right", "bottom", "left"), (8, 12, 64, 18)):
+        slider = inset.locator(f'[name="margin_{side}"]')
+        expect(slider).to_have_attribute("min", "0")
+        expect(slider).to_have_attribute("max", "64")
+        slider.fill(str(n))
+        expect(slider.locator("..").locator("output")).to_have_text(f"{n} px")
+        assert page.evaluate("side => changed['margin_' + side]", side) == n
+    result = geometry()
+    assert result[:5] == [8, 12, 64, 18, initial[4]], result
+    assert result[5] == result[6], result
+    inset.locator("button[data-reset]").click()
+    assert geometry() == initial
+    assert not any(key.startswith("margin_") for key in page.evaluate("window.changed"))
     editor.locator('[data-key="display"] summary').click()
     editor.locator('[name="show_source"]').click()
     expect(card.locator("header .provider")).to_have_count(0)
