@@ -131,3 +131,80 @@ header{justify-content:space-between;gap:.45em;padding-bottom:calc(1.05 * var(--
   .l2,.l7{gap:2px}
   .seven .speed svg{display:none}
 }
+
+/* Live weather strips. Each section scales independently within the card width. */
+[data-theme] .outer{padding:0}
+[data-theme] .now{position:relative;isolation:isolate;overflow:hidden}
+[data-theme] header:not(.live-heading){margin:calc(var(--pad)*var(--sy)) var(--pad) 0}
+.live-hero,.live-tile{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-1;pointer-events:none}
+.live-hero{object-fit:cover;object-position:70% 55%}
+.live-heading{--heading:calc(var(--font)*var(--scene));min-height:calc(37.5cqw * var(--sy) * var(--scene));
+  flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:.7cqw;
+  padding:calc(2.9cqw * var(--scene)) 4cqw;margin:0;border:0;text-shadow:0 1px 5px #061b34c9}
+.live-heading .current b{font-size:clamp(28px,calc(10.5cqw * var(--heading)),16cqw);font-weight:450;line-height:1}
+.live-heading .current b span{font-size:.61em}
+.live-heading strong{font-size:clamp(14px,calc(3.8cqw * var(--heading)),6cqw);line-height:1.15;letter-spacing:-.017em}
+.station{display:flex;align-items:baseline;gap:.34em;max-width:90%;font-size:clamp(11px,calc(2.38cqw * var(--heading)),3.8cqw)}
+.station small{white-space:nowrap;margin:0;font:inherit;color:inherit}
+.station small+small::before{content:'·';margin-right:.34em}
+.station .provider{flex:0 1 auto}
+.station small:not(.provider){flex:none}
+[data-theme] .future{--s:clamp(10px,calc(3.35cqw * var(--sx) * var(--forecast)),22px);
+  --f:calc(var(--s)*var(--font));--v:calc(var(--s)*var(--sy));font-size:var(--f);
+  padding:calc(var(--pad) * var(--sy) * var(--forecast)) var(--pad)}
+[data-theme] .l2{--gap:min(1.45cqw,calc(var(--slot)*.09));--tile:calc(var(--slot) - var(--gap));
+  --h:max(122px,calc(max(145px,39.2cqw) * var(--forecast) * var(--sy)));gap:var(--gap)}
+[data-theme] .l2 button{height:var(--h);isolation:isolate;overflow:hidden;padding:0;background:none;
+  font-size:clamp(10px,min(calc(var(--tile)*.18),calc(var(--h)*.074),calc(var(--f)*.92)),34px);
+  box-shadow:inset 0 0 0 1px var(--line);border-radius:min(2.1cqw,14px)}
+[data-theme] .l2 button:is(:hover,[aria-pressed=true])::after{content:'';position:absolute;inset:0;border-radius:inherit;
+  box-shadow:inset 0 0 0 2px var(--cold);pointer-events:none}
+[data-theme] .l2 .stamp,[data-theme] .live-degrees,[data-theme] .l2 .rain{
+  display:flex;align-items:center;justify-content:center;position:absolute;left:0;right:0;gap:.25em}
+[data-theme] .l2 .stamp{top:5.5%;font-size:1em;font-weight:500;line-height:1.16}
+[data-theme] .l2 .stamp small{margin:0;color:inherit;opacity:.8}
+.live-degrees{top:52%;flex-direction:column;line-height:1.08;letter-spacing:-.02em}
+[data-theme] .l2 .hi{font-weight:550;font-size:min(1.55em,calc(var(--tile)*.32),calc(var(--h)*.115))}
+[data-theme] .l2 .lo{font-size:1.05em;margin:0}
+[data-theme] .l2 .rain{font-size:.9em;bottom:10%;width:auto;line-height:1.2;padding:0;border:0}
+[data-theme] .live-heading{color:#fff}
+[data-theme] .live-heading .provider em{color:#ffdc91}
+:is([data-theme=paper],[data-theme=sakura],[data-theme=rail]) .live-heading :is(b,strong){font-family:Georgia,serif}
+[data-theme=paper] .l2 button{border-radius:8cqw 8cqw 5px 5px}
+[data-theme=paper] .l2 .stamp{flex-direction:column;gap:0}
+[data-theme=city] .l2 button{border-radius:8px}
+[data-theme=city] .l2 .rain{bottom:15%;border-top:1px solid var(--line);padding-top:calc(.043*var(--h));left:8%;right:8%}
+[data-theme=pixel] .outer{font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=pixel] .l2 button{border-radius:2px;font-size:min(.83em,calc(var(--h)*.073),calc(var(--tile)*.17))}
+[data-theme=fjord] .l2 button{border-radius:100px}
+[data-theme=fjord] .l2 .stamp{top:7%}
+[data-theme=sakura] .l2 button{border-radius:4cqw 4cqw 1.4cqw 1.4cqw}
+[data-theme=reef] .l2 button{border-radius:2cqw 2cqw 7cqw 7cqw}
+[data-theme=reef] .l2 .rain{bottom:12%}
+[data-theme=savanna] .l2 .rain{bottom:16%}
+[data-theme=rail] .l2 button{border-radius:9cqw 9cqw 3px 3px;border:1px solid #efcd8661}
+[data-theme=rail] .l2 .stamp{top:8%;font-family:Georgia,serif}
+[data-theme=orbit] .l2 button{border-radius:3cqw}
+:is([data-theme=fjord],[data-theme=paper],[data-theme=sakura],[data-theme=orbit]) .l2 .rain{bottom:17%}
+:is([data-theme=paper],[data-theme=fjord],[data-theme=city],[data-theme=sakura],[data-theme=orbit],[data-theme=savanna]) .live-degrees{top:56%;flex-direction:row;align-items:baseline}
+:is([data-theme=paper],[data-theme=fjord],[data-theme=city],[data-theme=sakura],[data-theme=orbit],[data-theme=savanna]) .l2 .hi{font-size:1.25em}
+:is([data-theme=city],[data-theme=savanna]) .live-degrees{top:17%}
+[data-theme].decimals .l2 .live-degrees,[data-theme] .seven .live-degrees{flex-direction:column;align-items:center;gap:.08em}
+[data-theme].decimals .l2 .hi{font-size:min(1.24em,calc(var(--tile)*.26))}
+[data-theme] .l2.seven .stamp small,[data-theme] .l2.seven .rain small{display:none}
+[data-theme] .seven .live-degrees{top:52%}
+:is([data-theme=fjord],[data-theme=paper],[data-theme=sakura],[data-theme=orbit]).decimals .l2 .rain,
+:is([data-theme=fjord],[data-theme=paper],[data-theme=sakura],[data-theme=orbit]) .l2.seven .rain{bottom:12%}
+:is([data-theme=city],[data-theme=savanna]) .seven .live-degrees,:is([data-theme=city],[data-theme=savanna]).decimals .live-degrees{top:16%;font-size:.9em}
+@container(max-width:420px){
+  .live-heading{text-shadow:0 1px 3px #041422,0 1px 8px #081626}
+  [data-theme=paper] .l2 .stamp{flex-direction:row;gap:.25em}
+  :is([data-theme=paper],[data-theme=rail]) .l2 button{border-radius:5cqw 5cqw 4px 4px}
+  [data-theme=fjord] .l2 button{border-radius:6cqw}
+  [data-theme] .l2 .rain svg{display:none}
+  :is([data-theme=city],[data-theme=savanna]) .l2 .rain{padding:0;border:0;left:0;right:0;bottom:13%}
+  [data-theme] .l2.seven .hi{font-size:1.05em}
+  [data-theme] .l2.seven .lo{font-size:1em}
+  [data-theme=pixel] .l2 button{font-size:10px}
+  [data-theme=pixel] .station{font-family:system-ui,sans-serif}
+}

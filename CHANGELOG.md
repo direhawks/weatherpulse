@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Mix any of ten animated themes with five compact views in Weather strips. All 50 combinations support five or seven days.
+- Weather strips now defaults to Curve with Northern lights. Select Classic to keep the previous design, or Full size for animated daily panels.
+- Adjust the top animation and forecast independently in Design and size. Scenes follow local daylight and weather, pause off screen and respect reduced motion.
+
 ## 1.0.1
 
 - Set the top, right, bottom and left margins independently with live sliders from 0 to 64 px in the dashboard editor.

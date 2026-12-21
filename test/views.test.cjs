@@ -1,0 +1,46 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const code = ["config", "forecast"].map(name =>
+  fs.readFileSync(path.join(__dirname, "../src/" + name + ".js"), "utf8")
+).join("\n");
+const { cardConfig, curve } = vm.runInNewContext(code + "\n({cardConfig, curve})");
+
+test("Weather strips defaults are safe for older cards and invalid settings", () => {
+  for (const input of [{ layout: 2 }, { strip_theme: "constructor", strip_view: "missing" }]) {
+    const config = cardConfig(input);
+    assert.equal(config.strip_theme, "fjord");
+    assert.equal(config.strip_view, "curve");
+    assert.ok(config.compact);
+  }
+  assert.equal(cardConfig({ strip_view: "classic" }).live, false);
+  assert.equal(cardConfig({ layout: 1, strip_view: "curve" }).live, false);
+});
+
+test("Theme palettes respect overrides and both scales have independent limits", () => {
+  const config = cardConfig({
+    strip_theme: "paper", strip_view: "full", background: "#153146",
+    scene_scale: 30, forecast_scale: 180
+  });
+  assert.equal(config.background, "#153146");
+  assert.equal(config.warm_color, cardConfig({ strip_theme: "paper" }).warm_color);
+  assert.equal(config.scene_scale, 70);
+  assert.equal(config.forecast_scale, 140);
+  assert.ok(config.live && !config.compact);
+  assert.equal(cardConfig({ scene_scale: 145 }).forecast_scale, 100);
+});
+
+test("Curve leaves gaps for missing lows without breaking the high series", () => {
+  const days = [{ high: 1, low: 0 }, { high: 1 }, { high: 1, low: 0 }];
+  const svg = curve(days, n => n, null, true);
+  const paths = [...svg.matchAll(/<path d="([^"]*)" stroke="var\(--(cold|warm)\)"/g)];
+  const count = (series, symbol) => paths.filter(p => p[2] === series)
+    .reduce((n, p) => n + p[1].split(symbol).length - 1, 0);
+  assert.equal(count("cold", "C"), 0);
+  assert.equal(count("cold", "h.001"), 2);
+  assert.equal(count("warm", "C"), 2);
+  assert.equal(count("warm", "h.001"), 3);
+  assert.doesNotMatch(svg, /NaN|undefined/);
+});

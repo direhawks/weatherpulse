@@ -9,6 +9,8 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "dist/weatherpulse-card.js"
+THEMES = ("coast", "paper", "city", "pixel", "fjord", "sakura", "reef", "savanna", "rail", "orbit")
+COMPACT = ("curve", "mini", "side", "glass", "rows")
 
 # No dashboard or network access. The card and editor consume the same states.
 FIXTURE = """
@@ -56,7 +58,7 @@ def check_layouts(page, card):
                 info = card.evaluate("""
                   async (card, [width, days, layout]) => {
                     card.parentElement.style.width = width + "px";
-                    card.setConfig({...settings, days, layout});
+                    card.setConfig({...settings, days, layout, strip_view: "classic"});
                     // Allow container sizing and ResizeObserver callbacks to settle.
                     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                     const root = card.shadowRoot;
@@ -78,7 +80,7 @@ def check_layouts(page, card):
                 assert 0 < info["width"] <= width + 1 and info["height"] > 0, case
                 assert info["forecast"] and info["count"] == info["distinct"] == days, case
                 assert info["outside"] == 0, case
-    card.evaluate("card => card.setConfig(settings)")
+    card.evaluate('card => card.setConfig({...settings, strip_view: "classic"})')
     card.locator("button[data-day]").nth(2).click()
     expect(card.locator(".detail")).to_be_visible()
 
@@ -102,6 +104,23 @@ def moving(card):
     return card.locator("ha-card").evaluate("""
       el => el.getAnimations({subtree:true}).some(a =>
         a.animationName?.startsWith("wp-") && a.playState === "running")
+    """)
+
+
+def scene_changes(card):
+    return card.locator("canvas.live-hero").evaluate("""
+      async canvas => {
+        const sample = document.createElement("canvas").getContext("2d");
+        const frame = () => {
+          sample.drawImage(canvas, 0, 0, 300, 150);
+          return sample.canvas.toDataURL();
+        };
+        const next = () => new Promise(resolve => requestAnimationFrame(resolve));
+        await next();
+        const before = frame();
+        for (let i = 0; i < 10; i++) await next();
+        return before !== frame();
+      }
     """)
 
 
@@ -135,6 +154,77 @@ def check_motion(page, card):
     assert moving(card)
 
 
+def check_live_themes(page, card):
+    # Each combination must paint a complete first frame even with motion disabled.
+    page.emulate_media(reduced_motion="reduce")
+    for theme in THEMES:
+        for view in (*COMPACT, "full"):
+            for days, width in ((7, 320), (5, 470)):
+                info = card.evaluate("""
+                  async (card, [strip_theme, strip_view, days, width]) => {
+                    card.parentElement.style.width = width + "px";
+                    card.setConfig({...settings, strip_theme, strip_view, days});
+                    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                    const root = card.shadowRoot;
+                    const shell = root.querySelector("ha-card");
+                    const rect = shell.getBoundingClientRect();
+                    const buttons = [...root.querySelectorAll("button[data-day]")];
+                    const sample = document.createElement("canvas").getContext("2d");
+                    function painted(canvas) {
+                      if (!canvas?.clientWidth || !canvas.clientHeight) return false;
+                      sample.clearRect(0, 0, 24, 24);
+                      sample.drawImage(canvas, 0, 0, 24, 24);
+                      return new Set(new Uint32Array(sample.getImageData(0, 0, 24, 24).data.buffer)).size > 1;
+                    }
+                    const full = strip_view === "full";
+                    const curve = root.querySelector("svg.strip-curve");
+                    return {
+                      theme: shell.dataset.theme === strip_theme,
+                      view: full ? !!root.querySelector(".forecast.l2") :
+                        shell.dataset.view === strip_view && !!root.querySelector(".forecast.compact"),
+                      hero: painted(root.querySelector("canvas.live-hero")),
+                      curve: strip_view === "curve" ? !!curve?.getBoundingClientRect().height : !curve,
+                      days: buttons.length === days && new Set(buttons.map(b => b.dataset.day)).size === days,
+                      icons: buttons.every(b => full ? painted(b.querySelector("canvas.live-tile")) :
+                        !!b.querySelector(".wp-icon")?.getBoundingClientRect().width),
+                      bounds: rect.width <= width + 1 && buttons.every(button => {
+                        const b = button.getBoundingClientRect();
+                        return b.width > 0 && b.height > 0 && b.left >= rect.left-1 &&
+                          b.right <= rect.right+1 && b.top >= rect.top-1 && b.bottom <= rect.bottom+1;
+                      })
+                    };
+                  }
+                """, [theme, view, days, width])
+                assert all(info.values()), (theme, view, days, width, info)
+
+    for view in ("full", *COMPACT):
+        card.evaluate("(card, strip_view) => card.setConfig({...settings, strip_view})", view)
+        assert not moving(card)
+        if view in ("full", "curve"):
+            check_sources(card)
+        button = card.locator("button[data-day]").last
+        button.click()
+        expect(card.locator(".detail")).to_be_visible()
+        button.click()
+        expect(card.locator(".detail")).to_have_count(0)
+        for key in ("show_current", "effects"):
+            card.evaluate("""(card, [strip_view, key]) => {
+              card.setConfig({...settings, strip_view, [key]: false});
+            }""", [view, key])
+            expect(card.locator("canvas.live-hero")).to_have_count(0)
+            expect(card.locator("header")).to_have_count(int(key != "show_current"))
+            selector = "canvas.live-tile" if view == "full" else ".wp-icon"
+            expect(card.locator("button[data-day] " + selector)).to_have_count(5)
+    card.evaluate('card => card.setConfig({...settings, strip_theme: "coast"})')
+    assert not scene_changes(card)
+    page.emulate_media(reduced_motion="no-preference")
+    assert scene_changes(card)
+    card.evaluate('card => card.setConfig({...settings, strip_theme: "coast", animations: false})')
+    assert not scene_changes(card)
+    card.evaluate('card => card.setConfig({...settings, strip_view: "classic"})')
+    expect(card.locator("canvas.live-hero, canvas.live-tile")).to_have_count(0)
+
+
 def check_editor(page, card):
     page.evaluate("""
       () => {
@@ -161,9 +251,42 @@ def check_editor(page, card):
     design = editor.locator('[name="layout"]')
     expect(design).to_have_value("2")
     expect(design.locator("option:checked")).to_contain_text("Vejrstriber")
+    theme = editor.locator('[name="strip_theme"]')
+    view = editor.locator('[name="strip_view"]')
+    expect(view).to_have_value("curve")
+    expect(view.locator("option:checked")).to_contain_text("Kurve")
+    expect(theme).to_have_value("fjord")
+    assert set(theme.locator("option").evaluate_all("opts => opts.map(o => o.value)")) == set(THEMES)
+    assert set(view.locator("option").evaluate_all("opts => opts.map(o => o.value)")) == {*COMPACT, "full", "classic"}
+    theme.select_option("orbit")
+    view.select_option("side")
+    expect(card.locator("ha-card")).to_have_attribute("data-view", "side")
+    expect(card.locator("ha-card")).to_have_attribute("data-theme", "orbit")
+    theme.select_option("coast")
+    expect(view).to_have_value("side")
+    expect(card.locator("ha-card")).to_have_attribute("data-theme", "coast")
+
+    def heights():
+        return [card.locator(selector).first.bounding_box()["height"]
+                for selector in ("canvas.live-hero", ".forecast")]
+
+    for style in ("curve", "full"):
+        view.select_option(style)
+        hero, forecast = heights()
+        editor.locator('[name="scene_scale"]').press("End")
+        large_hero, same_forecast = heights()
+        assert large_hero > hero and same_forecast == forecast
+        editor.locator('[name="forecast_scale"]').press("End")
+        same_hero, large_forecast = heights()
+        assert same_hero == large_hero and large_forecast > forecast
+        cfg = page.evaluate("window.changed")
+        assert cfg["scene_scale"] == 150 and cfg["forecast_scale"] == 140
+        editor.locator('[data-key="design"] button[data-reset]').click()
+        assert heights() == [hero, forecast]
     for layout in [1, 3, 5, 6, 7, 8, 9, 10, 2, 4]:
         design.select_option(str(layout))
         expect(card.locator(f".forecast.l{layout}")).to_be_visible()
+        expect(card.locator("canvas.live-hero")).to_have_count(int(layout == 2))
     editor.locator('[name="days"]').select_option("7")
     expect(card.locator("[data-day]")).to_have_count(7)
     editor.locator('[name="auto_width"]').click()
@@ -232,9 +355,20 @@ def main():
         card = page.locator("weatherpulse-card")
         stub = card.evaluate("card => card.constructor.getStubConfig(fixture)")
         assert stub["layout"] == 2 and stub["days"] == 5
-        expect(card.locator(".forecast.l2")).to_be_visible()
+        expect(card.locator(".forecast.compact svg.strip-curve")).to_be_visible()
         expect(card.locator("button[data-day]")).to_have_count(5)
         if args.shot:
+            page.emulate_media(reduced_motion="reduce")
+            card.evaluate("""card => {
+              const now = Date.now();
+              const sun = {state: "below_horizon", attributes: {
+                elevation: -19,
+                next_rising: new Date(now + 5 * 3600000).toISOString(),
+                next_setting: new Date(now + 19 * 3600000).toISOString()
+              }};
+              const primary = {...fixture.states[settings.entity], state: "clear-night"};
+              card.hass = {...fixture, states: {...fixture.states, "sun.sun": sun, [settings.entity]: primary}};
+            }""")
             target = ROOT / "assets/preview.png"
             target.parent.mkdir(exist_ok=True)
             card.locator("ha-card").screenshot(path=str(target), animations="disabled", omit_background=True)
@@ -243,6 +377,7 @@ def main():
             check_layouts(page, card)
             check_sources(card)
             check_motion(page, card)
+            check_live_themes(page, card)
             check_editor(page, card)
         browser.close()
     assert not errors, errors

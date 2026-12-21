@@ -36,34 +36,47 @@ function headerMarkup(c, d, fmt) {
   const { t, number, condition, wind, direction } = fmt;
   const source = c.show_source ? '<small class="provider" title="' + escapeHTML(d.source) + '">' +
     (d.fallback ? '<em>'+t('Reserve','Backup')+'</em>' : '') + escapeHTML(d.source) + '</small>' : '';
+  const temperature = `<b>${number(d.temperature, c.precision)}<span>${d.temperature == null ? '' : escapeHTML(d.temperatureUnit)}</span></b>`;
+  const breeze = c.show_wind && d.wind != null ? `${number(d.wind)} ${wind}${direction(d.bearing)}` : '';
+  if (c.live && c.effects) {
+    return `<header class="live-heading">
+      <div class="current">${temperature}</div>
+      <strong>${condition(d.condition)}</strong>
+      <div class="station">${source}${breeze ? '<small>'+breeze+'</small>' : ''}</div>
+    </header>`;
+  }
   return `<header>
     <div class="observation">${weatherIcon(d.condition, d.night)}<div>
       <strong>${condition(d.condition)}</strong>${source}</div>
     </div>
-    <div class="current"><b>${number(d.temperature, c.precision)}<span>${d.temperature == null ? '' : escapeHTML(d.temperatureUnit)}</span></b>
-    ${c.show_wind && d.wind != null ? `<small>${gust}${number(d.wind)} ${wind}${direction(d.bearing)}</small>` : ''}</div>
+    <div class="current">${temperature}${breeze ? `<small>${gust}${breeze}</small>` : ''}</div>
   </header>`;
 }
 
 // Continuous segments are kept separate across missing observations.
-function curve(days, position, rainHeight) {
+function curve(days, position, rainHeight, compact = false) {
   const x = i => (i + .5) * 500 / days.length;
-  const y = n => 75 - position(n) * 50;
+  const y = n => compact ? 86 - position(n) * 72 : 75 - position(n) * 50;
   function path(key, stroke, dashed=false) {
-    let line = '';
+    let line = '', points = '';
     days.forEach((row, i) => {
       if (row[key] == null) return;
       const prev = days[i-1]?.[key], px = x(i), py = y(row[key]), half = x(i) - x(0);
       line += prev == null ? `M${px} ${py}` : `C${half} ${y(prev)} ${half} ${py} ${px} ${py}`;
+      if (compact) points += `M${px} ${py}h.001`;
     });
-    return `<path d="${line}" stroke="${stroke}" stroke-width="2.4" vector-effect="non-scaling-stroke" fill="none" ${dashed ? 'stroke-dasharray="4 5"' : ''}/>`;
+    // Non-scaling strokes keep markers round at any forecast height.
+    return `<path d="${line}" stroke="${stroke}" stroke-width="${compact ? 1.7 : 2.4}" vector-effect="non-scaling-stroke" fill="none" ${dashed ? 'stroke-dasharray="4 5"' : ''}/>` +
+      (points ? `<path d="${points}" stroke="${stroke}" stroke-width="5" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/>` : '');
   }
+  const lines = path('low', 'var(--cold)',true) + path('high', 'var(--warm)');
+  if (compact) return `<svg class="strip-curve" aria-hidden="true" viewBox="0 0 500 100" preserveAspectRatio="none">${lines}</svg>`;
   const grid = days.slice(1).map((_, i) => `<path stroke="currentColor" opacity=".14" stroke-dasharray="3 4" d="M${500*(i+1)/days.length} 3v97"/>`).join('');
   const rain = days.map((d,i) => {
     const h = rainHeight(d) * .32, w = 196/days.length;
     return h ? `<rect x="${x(i)-w/2}" y="${100-h}" width="${w}" height="${h}" rx="3" fill="var(--rain)" opacity=".34"/>` : '';
   }).join('');
-  return `<svg class="curve" aria-hidden="true" viewBox="0 0 500 100" preserveAspectRatio="none">${grid}${rain}${path('low', 'var(--cold)',true)}${path('high', 'var(--warm)')}</svg>`;
+  return `<svg class="curve" aria-hidden="true" viewBox="0 0 500 100" preserveAspectRatio="none">${grid}${rain}${lines}</svg>`;
 }
 
 // A layered, hand-drawn coastal panorama behind the fourth layout.
@@ -118,7 +131,7 @@ function forecastMarkup(c, data, fmt, selectedDate) {
   const list = days.map((d,i) => {
     const [day, dayNum] = date(d);
     const stamp = `<span class="stamp">${day}<small>${dayNum}</small></span>`;
-    const icon = weatherIcon(d.condition);
+    const icon = c.live && !c.compact ? '<canvas class="live-tile" width="192" height="424" aria-hidden="true"></canvas>' : weatherIcon(d.condition);
     const hi = degree(d.high,'hi'), lo = degree(d.low,'lo');
     const rain = hasRain ? `<span class="rain">${drop}${amount(d)}<small> ${unit}</small></span>` : '';
     const prob = hasChance ? `<span class="rain">${drop}${chance(d)}</span>` : '';
@@ -134,7 +147,7 @@ function forecastMarkup(c, data, fmt, selectedDate) {
           ${d.low == null ? '' : `<span class="lo" style="top:${75-position(d.low)*50}%">${temp(d.low)}</span>`}</span>`+(rain || prob);
         break;
       case 2:
-        body = stamp+icon+hi+lo+(rain || prob);
+        body = stamp+icon+(c.live ? `<span class="${c.compact ? 'strip-temps' : 'live-degrees'}">${hi}${lo}</span>` : hi+lo)+(rain || prob);
         break;
       case 3:
         body = stamp+icon+(rain || prob)+lo+`<span class="span-track">${range}</span>`+hi;
@@ -172,7 +185,8 @@ function forecastMarkup(c, data, fmt, selectedDate) {
     }
     return `<button data-day="${i}" type="button" aria-label="${dayLabel}" aria-pressed="${selected===i}" style="--tint:${accent(d)}">${body}</button>`;
   }).join('');
-  const backdrop = c.layout === 1 ? curve(days, position, rainHeight) : c.layout === 4 ? coast() : '';
+  const backdrop = c.compact && c.strip_view === 'curve' ? curve(days, position, rainHeight, true) :
+    c.layout === 1 ? curve(days, position, rainHeight) : c.layout === 4 ? coast() : '';
   const row = days[selected];
   let detail = '';
   if (row) {
@@ -192,6 +206,7 @@ function forecastMarkup(c, data, fmt, selectedDate) {
   const note = [];
   if (days.length < c.days) note.push(t('Kilden viser kun '+days.length+' af '+c.days+' dage', 'Source provides '+days.length+' of '+c.days+' days'));
   if (data.aggregated) note.push(t('Beregnet fra delprognoser', 'From interval forecasts'));
-  return `<div class="forecast l${c.layout}${days.length>5?' seven':''}" style="--cols:${days.length}">
+  const layout = c.compact ? 'compact' : 'l' + c.layout;
+  return `<div class="forecast ${layout}${days.length>5?' seven':''}${hasRain||hasChance?' has-rain':''}" style="--cols:${days.length}">
     ${backdrop}${list}</div>${detail}${note.length ? '<small class="note">'+note.join(' · ')+'</small>' : ''}`;
 }
