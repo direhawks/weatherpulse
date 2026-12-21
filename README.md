@@ -1,6 +1,6 @@
 # WeatherPulse
 
-An animated Home Assistant dashboard card for current conditions and a five- or seven-day forecast. New cards start with five days in **Weather strips**. Choose any of the ten layouts under **Design and size** and tap a day for details.
+An animated Home Assistant dashboard card for current conditions and a five- or seven-day forecast. Choose from ten layouts and tap any day for details.
 
 ![WeatherPulse with simulated weather data](assets/preview.png)
 
@@ -14,6 +14,12 @@ For a manual installation, copy [weatherpulse-card.js](https://github.com/direha
 
 Select your main weather entity. A second weather entity and a local temperature sensor are optional. The editor offers Danish and English labels, layout and size controls, colours, opacity, display options and animation settings.
 
+Under **Design and size → Weather strips**, choose **View** and **Theme** independently. Cards without a view now use **Curve** with **Northern lights** by default. Choose **Classic** for the original Weather strips.
+
+- Use any compact view (`curve`, `mini`, `side`, `glass`, `rows`) or `full` with any theme.
+- Choose from `coast`, `paper`, `city`, `pixel`, `fjord`, `sakura`, `reef`, `savanna`, `rail` and `orbit`.
+- Scale **Top animation** (70–150%) and **Forecast** (75–140%) separately. Both start at 100%.
+
 Open **Outer margins** to set extra space above, to the right, below or to the left of the card. The four sliders (`margin_top`, `margin_right`, `margin_bottom`, `margin_left`) default to 0 and accept 0–64 px.
 
 ```yaml
@@ -23,6 +29,10 @@ fallback_entity: weather.backup
 temperature_entity: sensor.outdoor_temperature
 days: 5
 layout: 2
+strip_view: curve
+strip_theme: fjord
+scene_scale: 100
+forecast_scale: 100
 ```
 
 - The card switches to the backup if the primary is missing, unknown or unavailable, or if only the backup has a usable forecast. It switches back when the primary recovers.

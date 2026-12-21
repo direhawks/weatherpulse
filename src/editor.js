@@ -97,7 +97,7 @@ class WeatherPulseEditor extends HTMLElement {
       if (active) root.querySelector(`details[data-key="${active}"]`).open = true;
       if (focused === "language") root.querySelector('[name="language"]').focus();
     }
-    const cfg = { ...DEFAULTS, ...this.config };
+    const cfg = cardConfig(this.config);
     if (this.native) {
       const form = root.querySelector("ha-form");
       const data = Object.fromEntries(this.sources.map(([key]) => [key, cfg[key] || undefined]));
@@ -112,6 +112,10 @@ class WeatherPulseEditor extends HTMLElement {
       }
     }
     root.querySelector('[name="width"]').parentElement.hidden = !!cfg.auto_width;
+    root.querySelector('[name="strip_view"]').parentElement.hidden = cfg.layout !== 2;
+    root.querySelector('[name="strip_theme"]').parentElement.hidden = !cfg.live;
+    root.querySelector('[name="scene_scale"]').parentElement.hidden = !cfg.live || !cfg.show_current || !cfg.effects;
+    root.querySelector('[name="forecast_scale"]').parentElement.hidden = !cfg.live;
   }
 
   render() {
@@ -182,16 +186,20 @@ class WeatherPulseEditor extends HTMLElement {
         ${select("language", t("Sprog", "Language"), [["auto", "Home Assistant"], ["da", "Dansk"], ["en", "English"]])}`)}
       ${group("design", t("Design og størrelse", "Design and size"), "M3 4h8v9H3z M15 4h6v5h-6z M3 17h8v3H3z M15 13h6v7h-6z", `
         ${select("layout", "Design", LAYOUTS.map((pair, i) => [i+1, (i+1)+" · "+pair[da ? 0 : 1]]), true)}
-        ${select("days", t("Prognose", "Forecast"), [5,7].map(n => [n, n+t(" dage", " days")]), true)}
+        ${select("strip_view", t("Visning", "View"), Object.entries(STRIP_VIEWS).map(([key, names]) => [key, names[da ? 0 : 1]]))}
+        ${select("strip_theme", t("Tema", "Theme"), Object.entries(STRIP_THEMES).map(([key, theme]) => [key, theme.name[da ? 0 : 1]]))}
+        ${select("days", t("Antal dage", "Number of days"), [5,7].map(n => [n, n+t(" dage", " days")]), true)}
         ${toggle("auto_width", t("Automatisk bredde", "Automatic width"))}
         ${range("width", t("Kortbredde", "Card width"), 200, 1200, "px")}
         ${range("scale_x", t("Bredde", "Width"), 60, 150)}
         ${range("scale_y", t("Højde", "Height"), 60, 150)}
+        ${range("scene_scale", t("Animation øverst", "Top animation"), 70, 150)}
+        ${range("forecast_scale", t("Prognose", "Forecast"), 75, 140)}
         ${range("text_size", t("Tekststørrelse", "Text size"), 75, 135)}
         ${range("icon_size", t("Ikonstørrelse", "Icon size"), 75, 135)}
         ${range("padding", t("Indvendig afstand", "Padding"), 0, 32, "px")}
         ${range("radius", t("Afrundede hjørner", "Corner radius"), 0, 36, "px")}
-        <button type="button" data-reset="auto_width width scale_x scale_y text_size icon_size padding radius">${t("Nulstil størrelse", "Reset size")}</button>`)}
+        <button type="button" data-reset="auto_width width scale_x scale_y scene_scale forecast_scale text_size icon_size padding radius">${t("Nulstil størrelse", "Reset size")}</button>`)}
       ${group("margins", t("Ydre marginer", "Outer margins"), "M3 3h18v18H3z M7 7h10v10H7z", `
         ${range("margin_top", t("Top", "Top"), 0, 64, "px")}
         ${range("margin_right", t("Højre", "Right"), 0, 64, "px")}
