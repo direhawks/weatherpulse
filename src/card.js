@@ -23,13 +23,17 @@ class WeatherPulseCard extends HTMLElement {
     });
   }
   getCardSize() {
-    return Math.max(1, Math.ceil((this.shell.offsetHeight || 280)/50));
+    const outside = this.config ? this.config.margin_top + this.config.margin_bottom : 0;
+    return Math.max(1, Math.ceil(((this.shell.offsetHeight || 280) + outside)/50));
   }
   setConfig(config) {
     const c = cardConfig(config);
     if (this.config?.layout !== c.layout || this.config?.entity !== c.entity) this.selected = null;
     this.config = c;
     this.style.setProperty('--width', c.auto_width ? c.scale_x+'%' : (c.width*c.scale_x/100)+'px');
+    // Reserve space inside the host to avoid collapsing margins between dashboard cards.
+    this.style.setProperty('--wp-margins', [c.margin_top, c.margin_right, c.margin_bottom, c.margin_left]
+      .map(value => value + 'px').join(' '));
     const tokens = {
       paper: c.background+Math.round(c.opacity*2.55).toString(16).padStart(2,'0'), fg: c.text_color, muted: c.muted_color,
       warm: c.warm_color, cold: c.cold_color, rain: c.rain_color,

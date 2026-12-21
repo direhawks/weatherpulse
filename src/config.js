@@ -2,6 +2,7 @@ const DEFAULTS = {
   entity: '', fallback_entity: '', temperature_entity: '', language: 'auto',
   layout: 2, days: 5, precision: 0, auto_width: true, width: 440,
   scale_x: 100, scale_y: 100, text_size: 100, icon_size: 100, padding: 16, radius: 16,
+  margin_top: 0, margin_right: 0, margin_bottom: 0, margin_left: 0,
   background: '#192432', text_color: '#f5f9ff', muted_color: '#afc1d4', opacity: 96,
   warm_color: '#ffd17c', cold_color: '#8de3e1', rain_color: '#7ac4ff',
   animations: true, effects: true, show_source: true, show_wind: true,
@@ -37,6 +38,7 @@ function cardConfig(input = {}) {
   }
   for (const [key, min, max] of [
     ['layout', 1, 10], ['width', 200, 1200], ['precision', 0, 1], ['opacity', 0, 100],
+    ['margin_top', 0, 64], ['margin_right', 0, 64], ['margin_bottom', 0, 64], ['margin_left', 0, 64],
     ['scale_x', 60, 150], ['scale_y', 60, 150], ['text_size', 75, 135],
     ['icon_size', 75, 135], ['padding', 0, 32], ['radius', 0, 36]
   ]) {

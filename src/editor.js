@@ -192,6 +192,12 @@ class WeatherPulseEditor extends HTMLElement {
         ${range("padding", t("Indvendig afstand", "Padding"), 0, 32, "px")}
         ${range("radius", t("Afrundede hjørner", "Corner radius"), 0, 36, "px")}
         <button type="button" data-reset="auto_width width scale_x scale_y text_size icon_size padding radius">${t("Nulstil størrelse", "Reset size")}</button>`)}
+      ${group("margins", t("Ydre marginer", "Outer margins"), "M3 3h18v18H3z M7 7h10v10H7z", `
+        ${range("margin_top", t("Top", "Top"), 0, 64, "px")}
+        ${range("margin_right", t("Højre", "Right"), 0, 64, "px")}
+        ${range("margin_bottom", t("Bund", "Bottom"), 0, 64, "px")}
+        ${range("margin_left", t("Venstre", "Left"), 0, 64, "px")}
+        <button type="button" data-reset="margin_top margin_right margin_bottom margin_left">${t("Nulstil marginer", "Reset margins")}</button>`)}
       ${group("colours", t("Farver", "Colours"), "M12 3a9 9 0 1 0 0 18c3 0-1-5 3-5h2a5 5 0 0 0 5-5c0-5-5-8-10-8Z M7 12h.6 M10 8h.6 M15 8h.6 M18 11h.6", `
         ${swatch("background", t("Baggrund", "Background"))}
         ${range("opacity", t("Opacitet", "Opacity"), 0, 100)}
