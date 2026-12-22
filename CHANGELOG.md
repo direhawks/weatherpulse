@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Check for private files and generated output in CI. Publish the browser-tested bundle without rebuilding it.
+
 ## 1.2.0
 
 - Weather strips now offers 34 animated themes for five- and seven-day forecasts. Existing themes and the default Curve view are unchanged.
