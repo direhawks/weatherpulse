@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Weather strips now offers 34 animated themes for five- and seven-day forecasts. Existing themes and the default Curve view are unchanged.
+- Explore four new coastal and lakeside landscapes, ten seasonal nature scenes, five retro scenes and five scenes in shades of blue. Look for steam from the locomotive, the sweeping lighthouse beam and shooting stars above the observatory.
+- The 20 seasonal scenes follow the month in the Home Assistant time zone. Foliage, flowers and fields change through the year. Wind, rain, snow and other conditions follow the active weather provider, including after a switch to the backup.
+- All images are bundled with the dashboard module. Only the active landscape and season are decoded. The new scenes support independent animation and forecast scaling, pause when hidden and respect reduced motion.
+
 ## 1.1.0
 
 - Mix any of ten animated themes with five compact views in Weather strips. All 50 combinations support five or seven days.

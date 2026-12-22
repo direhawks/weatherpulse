@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const code = ["config", "forecast"].map(name =>
   fs.readFileSync(path.join(__dirname, "../src/" + name + ".js"), "utf8")
 ).join("\n");
-const { cardConfig, curve } = vm.runInNewContext(code + "\n({cardConfig, curve})");
+const { cardConfig, curve, STRIP_THEMES } = vm.runInNewContext(code + "\n({cardConfig, curve, STRIP_THEMES})");
 
 test("Weather strips defaults are safe for older cards and invalid settings", () => {
   for (const input of [{ layout: 2 }, { strip_theme: "constructor", strip_view: "missing" }]) {
@@ -30,6 +30,26 @@ test("Theme palettes respect overrides and both scales have independent limits",
   assert.equal(config.forecast_scale, 140);
   assert.ok(config.live && !config.compact);
   assert.equal(cardConfig({ scene_scale: 145 }).forecast_scale, 100);
+});
+
+test("Seasonal themes have distinct bilingual names, usable tile painters and editable palettes", () => {
+  const seasonal = Object.entries(STRIP_THEMES).filter(([, theme]) => theme.seasonal);
+  assert.equal(seasonal.length, 20);
+  for (const locale of [0, 1]) {
+    const labels = seasonal.map(([, theme]) => theme.name[locale].trim());
+    assert.ok(labels.every(Boolean));
+    assert.equal(new Set(labels).size, seasonal.length);
+  }
+  for (const [strip_theme, theme] of seasonal) {
+    assert.ok(Object.hasOwn(STRIP_THEMES, theme.photoTiles), strip_theme);
+    assert.ok(!STRIP_THEMES[theme.photoTiles].photoTiles, strip_theme);
+    const cfg = cardConfig({ strip_theme, warm_color: "#173848", days: 7 });
+    assert.equal(cfg.strip_theme, strip_theme);
+    assert.equal(cfg.background, theme.colours.background);
+    assert.equal(cfg.warm_color, "#173848");
+    assert.equal(cfg.days, 7);
+    assert.equal(cfg.strip_view, "curve");
+  }
 });
 
 test("Curve leaves gaps for missing lows without breaking the high series", () => {

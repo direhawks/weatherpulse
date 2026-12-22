@@ -44,7 +44,26 @@ return class LiveScene {
     this.zone = hass.config?.time_zone;
     this.sun = hass.states?.['sun.sun'];
     if (this.state?.weather !== data.condition) this.changed = this.time;
-    const [id, draw] = scenePainters[config.strip_theme];
+    const theme = config.strip_theme;
+    const photoTiles = STRIP_THEMES[theme].photoTiles;
+    const [id, draw] = scenePainters[photoTiles || theme];
+    // Use the tile theme as an immediate fallback while the photo decodes.
+    const photoKey = hero && photoTiles ? theme : null;
+    if ((this.photo?.key ?? null) !== photoKey) {
+      this.photo?.disconnect();
+      this.photo = photoKey ? createNature(photoKey, this.redraw) : null;
+    }
+    if (hero) {
+      const width = photoKey ? 1296 : 1152;
+      if (hero.width !== width) hero.width = width;
+      if (hero.dataset.photo && hero.dataset.photo !== theme) {
+        delete hero.dataset.photo;
+        delete hero.dataset.month;
+      }
+      if (this.photo?.focus) hero.style.objectPosition = this.photo.focus + '% center';
+      else hero.style.removeProperty('object-position');
+    }
+    this.photo?.setWind(data.wind, data.windUnit);
     this.state = {...conditions(data.condition), id, draw, iconScale: config.icon_size / 100,
       conditions: data.days.map(d => d.condition)};
     if (!this.active) {
@@ -64,15 +83,29 @@ return class LiveScene {
 
   paint(force) {
     const s = this.state;
-    const minute = Math.floor(Date.now() / 60000);
+    const now = Date.now(), minute = Math.floor(now / 60000);
     if (force || this.minute !== minute) {
       this.minute = minute;
-      Object.assign(s, solarPhase(Date.now(), this.sun, this.zone, s.weather));
+      Object.assign(s, solarPhase(now, this.sun, this.zone, s.weather));
+      this.photo?.setMonth(s.month);
       if (this.tile) s.tileAspect = 2.2*(this.tile.clientWidth || 100)/(this.tile.clientHeight || 220);
     }
     s.elapsed = this.time - this.changed;
     s.t = this.time;
-    if (this.hero) scene(this.hero, s);
+    if (this.hero) {
+      if (this.photo?.ready) {
+        this.photo.paint(this.hero, s, !this.config.animations || this.motion.matches);
+        if (this.hero.canvas.dataset.photo !== this.photo.key) this.hero.canvas.dataset.photo = this.photo.key;
+        if (this.photo.seasonal && this.hero.canvas.dataset.month !== String(s.month))
+          this.hero.canvas.dataset.month = s.month;
+      } else {
+        if (this.hero.canvas.dataset.photo) {
+          delete this.hero.canvas.dataset.photo;
+          delete this.hero.canvas.dataset.month;
+        }
+        scene(this.hero, s);
+      }
+    }
     if (force || this.time - this.tileTime >= .08) {
       this.tileTime = this.time;
       this.tiles.forEach((g, i) => miniFrame(g, s.id, i, s));
@@ -87,6 +120,8 @@ return class LiveScene {
     this.motion.removeEventListener('change', this.redraw);
     document.removeEventListener('visibilitychange', this.redraw);
     this.active = false;
+    this.photo?.disconnect();
+    this.photo = null;
     this.tile = this.hero = null;
     this.tiles = [];
   }

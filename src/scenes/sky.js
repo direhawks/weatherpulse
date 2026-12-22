@@ -48,9 +48,10 @@ function solarPhase(now, sun, zone, condition) {
  const attr=sun?.attributes;
  const rise=Date.parse(attr?.next_rising),set=Date.parse(attr?.next_setting);
  const hasSun=sun?.state==='below_horizon'||sun?.state==='above_horizon';
- const local=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).format(now);
- const [h,m]=local.split(':').map(Number);
- const hour=h+m/60;
+ // Resolve the clock and calendar together, including at a local month boundary.
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',month:'numeric'}).formatToParts(now);
+ const value=part=>Number(parts.find(p=>p.type===part).value);
+ const hour=value('hour')+value('minute')/60, month=value('month');
  const night=hasSun?sun.state==='below_horizon':condition==='clear-night'||(condition!=='sunny'&&(hour<6||hour>=18));
  const start=(night?set:rise)-86400000,end=night?rise:set;
  const solar=hasSun && start<=now && now<end && end-start<=86400000;
@@ -61,7 +62,7 @@ function solarPhase(now, sun, zone, condition) {
  const dusk=Math.exp(-((elevation-1)**2)/54);
  const sunX=238+arc*302,sunY=157-sin(Math.PI*arc)*103;
  const visible=smooth(0,.045,Math.min(arc,1-arc));
- return {dawn:night?arc>.5:arc<.5,day,dusk,night,sunX,sunY,arc,visible};
+ return {dawn:night?arc>.5:arc<.5,day,dusk,night,sunX,sunY,arc,visible,hasSun,hour,month};
 }
 
 function conditions(weather) {
