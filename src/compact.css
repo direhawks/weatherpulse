@@ -155,3 +155,11 @@
   [data-view] .compact button .rain{font-size:min(1em,29cqw)}
   [data-view] .compact button .rain svg{display:block}
 }
+
+/* Preserve the native 3:1 framing and leave room for the weather and place name. */
+[data-nature]:is([data-view=curve],[data-view=mini],[data-view=full]) .now .live-heading{
+  min-height:calc(max(79px,33.2cqw)*var(--scene)*var(--sy));justify-content:center}
+[data-nature] .now .live-heading{
+  background:linear-gradient(90deg,rgba(0,8,18,.59),rgba(2,7,18,.28) 25%,transparent 55%)}
+[data-nature] .now .live-hero{object-position:67% center}
+[data-theme=lofoten] .now .live-hero{object-position:76% center}

@@ -45,6 +45,7 @@ class WeatherPulseCard extends HTMLElement {
     for (const [k,v] of Object.entries(tokens)) this.shell.style.setProperty('--'+k, v);
     this.shell.classList.toggle('wp-static', !c.animations);
     this.shell.classList.toggle('decimals', Boolean(c.precision));
+    this.shell.toggleAttribute('data-nature', Boolean(c.live && STRIP_THEMES[c.strip_theme].photoTiles));
     if (c.live) {
       this.shell.dataset.theme = c.strip_theme;
       this.shell.dataset.view = c.strip_view;

@@ -53,6 +53,78 @@ const STRIP_THEMES = {
   } },
   orbit: { name: ['I kredsløb', 'In orbit'], colours: {
     background: '#100f2a', text_color: '#f6f7ff', warm_color: '#f6f1ff', cold_color: '#84d5fd', rain_color: '#c2baff'
+  } },
+  dunes: { name: ['Klitternes lys', 'Dune light'], photoTiles: 'coast', colours: {
+    background: '#262224', warm_color: '#ffd091', cold_color: '#adceea', rain_color: '#b0d7fa'
+  } },
+  autumn: { name: ['Efterår ved broen', 'Autumn at the jetty'], photoTiles: 'coast', colours: {
+    background: '#28211f', warm_color: '#ffcf8a', cold_color: '#c9dfed', rain_color: '#b0d7fa'
+  } },
+  lofoten: { name: ['Nordlysfjorden', 'Aurora fjord'], photoTiles: 'fjord', colours: {
+    background: '#101b32', warm_color: '#ffd699', cold_color: '#93dff5', rain_color: '#b0d7fa'
+  } },
+  faroe: { name: ['Færøernes kyst', 'Faroese coast'], photoTiles: 'coast', colours: {
+    background: '#13242c', warm_color: '#fbe2a7', cold_color: '#b9e5e3', rain_color: '#b0d7fa'
+  } },
+  orchard: { name: ['Æblehaven', 'Apple orchard'], photoTiles: 'rail', seasonal: true, colours: {
+    background: '#192327', warm_color: '#ffdd97', cold_color: '#9cdde1', rain_color: '#b0d7fa'
+  } },
+  boathouse: { name: ['Bådehuset', 'Boathouse'], photoTiles: 'coast', seasonal: true, colours: {
+    background: '#112539', warm_color: '#ffd580', cold_color: '#91cdea', rain_color: '#b0d7fa'
+  } },
+  windmill: { name: ['Møllemarken', 'Windmill fields'], photoTiles: 'rail', seasonal: true, colours: {
+    background: '#29221c', warm_color: '#ffda8b', cold_color: '#b7dff9', rain_color: '#b0d7fa'
+  } },
+  bridge: { name: ['Stenbroen', 'Stone bridge'], photoTiles: 'rail', seasonal: true, colours: {
+    background: '#16231e', warm_color: '#fae091', cold_color: '#97e1d3', rain_color: '#b0d7fa'
+  } },
+  cliffs: { name: ['Møns Klint', 'Cliffs of Møn'], photoTiles: 'coast', seasonal: true, colours: {
+    background: '#0c2933', warm_color: '#ffe098', cold_color: '#85eced', rain_color: '#b0d7fa'
+  } },
+  church: { name: ['Fjordkirken', 'Fjord church'], photoTiles: 'fjord', seasonal: true, colours: {
+    background: '#151d37', warm_color: '#ffcf98', cold_color: '#9fcfee', rain_color: '#b0d7fa'
+  } },
+  pond: { name: ['Kirsebærdammen', 'Cherry pond'], photoTiles: 'sakura', seasonal: true, colours: {
+    background: '#281f29', warm_color: '#ffd296', cold_color: '#cdb7fc', rain_color: '#b0d7fa'
+  } },
+  beeches: { name: ['Bøgealléen', 'Beech avenue'], photoTiles: 'rail', seasonal: true, colours: {
+    background: '#172524', warm_color: '#fad489', cold_color: '#bcdcd4', rain_color: '#b0d7fa'
+  } },
+  harbour: { name: ['Fiskerlejet', 'Fishing village'], photoTiles: 'coast', seasonal: true, colours: {
+    background: '#112b39', warm_color: '#ffc693', cold_color: '#a4ddfb', rain_color: '#b0d7fa'
+  } },
+  oak: { name: ['Den gamle eg', 'Old oak'], photoTiles: 'rail', seasonal: true, colours: {
+    background: '#241f25', warm_color: '#ffd192', cold_color: '#add4f0', rain_color: '#b0d7fa'
+  } },
+  diner: { name: ['Neon & krom', 'Neon and chrome'], photoTiles: 'city', seasonal: true, colours: {
+    background: '#291d25', warm_color: '#ffc294', cold_color: '#8be7e2', rain_color: '#b0d7fa'
+  } },
+  steam: { name: ['Dampekspressen', 'Steam express'], photoTiles: 'rail', seasonal: true, colours: {
+    background: '#202720', warm_color: '#ffce7e', cold_color: '#a6e2d0', rain_color: '#b0d7fa'
+  } },
+  camper: { name: ['Feriebussen', 'Camper van'], photoTiles: 'coast', seasonal: true, colours: {
+    background: '#272522', warm_color: '#ffd080', cold_color: '#acddea', rain_color: '#b0d7fa'
+  } },
+  tram: { name: ['Sporvognen', 'Tram'], photoTiles: 'city', seasonal: true, colours: {
+    background: '#1c2826', warm_color: '#ffd28f', cold_color: '#a2e8e1', rain_color: '#b0d7fa'
+  } },
+  pier: { name: ['Sommerparken', 'Summer fair'], photoTiles: 'city', seasonal: true, colours: {
+    background: '#291b2e', warm_color: '#ffbf9d', cold_color: '#acdbfe', rain_color: '#b0d7fa'
+  } },
+  lighthouse: { name: ['Fyrtårnet', 'Lighthouse'], photoTiles: 'coast', seasonal: true, colours: {
+    background: '#0e2032', warm_color: '#ffdc99', cold_color: '#89e1ff', rain_color: '#b0d7fa'
+  } },
+  cabin: { name: ['Skovhytten', 'Forest cabin'], photoTiles: 'fjord', seasonal: true, colours: {
+    background: '#101f36', warm_color: '#ffce86', cold_color: '#8fd6ff', rain_color: '#b0d7fa'
+  } },
+  glacier: { name: ['Isfjorden', 'Ice fjord'], photoTiles: 'fjord', seasonal: true, colours: {
+    background: '#102845', warm_color: '#e8f4ff', cold_color: '#79eff3', rain_color: '#b0d7fa'
+  } },
+  waterfall: { name: ['Det blå vandfald', 'Blue waterfall'], photoTiles: 'coast', seasonal: true, colours: {
+    background: '#0f2433', warm_color: '#e1e7ff', cold_color: '#6ae0fc', rain_color: '#b0d7fa'
+  } },
+  observatory: { name: ['Stjernekig', 'Stargazing'], photoTiles: 'orbit', seasonal: true, colours: {
+    background: '#141c38', warm_color: '#ffdfb4', cold_color: '#92bfff', rain_color: '#b0d7fa'
   } }
 };
 const CONDITIONS = {
