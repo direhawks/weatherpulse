@@ -93,3 +93,17 @@ test("Water spans include a margin and are cached only for matching shore geomet
   assert.notEqual(spans(shore,12,8,424,8,true).projection[1].step,row.step);
   assert.notEqual(spans(shore,12,8,420,12),view);
 });
+
+test("Light scenes have unique labels, valid forecast motifs and matching palettes", () => {
+  const entries = Object.entries(STRIP_THEMES).filter(([,theme]) => theme.lightTiles);
+  assert.equal(entries.length,10);
+  const source = fs.readFileSync(path.join(__dirname, "../src/scenes/posters.js"), "utf8");
+  const inks = vm.runInNewContext(source + "\nposterInks");
+  for (const locale of [0,1]) assert.equal(new Set(entries.map(([,t]) => t.name[locale])).size,10);
+  for (const [strip_theme, theme] of entries) {
+    assert.ok(Object.hasOwn(STRIP_THEMES, theme.lightTiles));
+    assert.equal(inks[strip_theme].length,6);
+    assert.equal(cardConfig({strip_theme}).strip_theme,strip_theme);
+    assert.equal(cardConfig({strip_theme,background:"#102030"}).background,"#102030");
+  }
+});

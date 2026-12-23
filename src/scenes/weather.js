@@ -13,10 +13,16 @@ function bolt(g,s){
  g.stroke();g.restore();
 }
 let rainLens;
+const glassGradients=new WeakMap();
 function wetGlass(g,s){
  const {t,rain}=s;
  if(rain<.03)return;
  rainLens??=makeCanvas(640,240);
+ let gradients=glassGradients.get(g);
+ if(!gradients){
+   gradients={trail:vert(g,-32,0,['#d5eaff00','#d5eaff39']),rims:[]};
+   glassGradients.set(g,gradients);
+ }
  const mirror=rainLens.getContext('2d');
  mirror.drawImage(g.canvas,0,0,640,240);
  g.save();
@@ -28,11 +34,11 @@ function wetGlass(g,s){
    const r=.65+3.26*h*h;
    g.save();g.translate(x,y);
    const w=r*1.41;
-   if(h>.78){g.fillStyle=vert(g,-32,0,['#d5eaff00','#d5eaff39']);g.fillRect(-r*.36,-32,r*.72,33)}
+   if(h>.78){g.fillStyle=gradients.trail;g.fillRect(-r*.36,-32,r*.72,33)}
    g.beginPath();g.ellipse(0,0,r,w,.12,0,tau);g.clip();
    g.save();g.scale(-1,-1);g.globalAlpha=.72;
    g.drawImage(rainLens,x-3*r,y-3*w,6*r,6*w,-r,-w,2*r,2*w);g.restore();
-   g.fillStyle=vert(g,-w,w,['#01142080','#fafaff05','#b8edff99']);g.fillRect(-r,-w,2*r,2*w);
+   g.fillStyle=gradients.rims[i]??=vert(g,-w,w,['#01142080','#fafaff05','#b8edff99']);g.fillRect(-r,-w,2*r,2*w);
    oval(g,-r*.25,-w*.58,r*.35,w*.16,'#ffffffcd');g.restore();
  }
  g.restore();
@@ -98,8 +104,10 @@ const scenePainters = {
  coast: [0, coast], paper: [1, paper], city: [2, city], pixel: [3, pixel], fjord: [4, fjord],
  sakura: [5, sakura], reef: [6, reef], savanna: [7, savanna], rail: [8, rail], orbit: [9, orbit]
 };
+const shades=new WeakMap();
 function scene(g,s){
  g.save();g.setTransform(g.canvas.width/640,0,0,g.canvas.height/240,0,0);
+ if(s.poster){drawPoster(g,s);g.restore();return}
  // Orbit paints its own sky. All terrestrial scenes share the same solar phase.
  if(s.id!==9){drawSky(g,s);bolt(g,s)}
  g.save();
@@ -111,8 +119,12 @@ function scene(g,s){
  if(s.id===9){g.globalAlpha=.6;bolt(g,s)}
  weatherLayer(g,s);
  g.restore();
- const shade=g.createLinearGradient(0,0,300,22);
- shade.addColorStop(0,'rgba(4,17,36,.65)');shade.addColorStop(.52,'rgba(9,22,44,.4)');shade.addColorStop(1,'rgba(12,21,30,0)');
+ let shade=shades.get(g);
+ if(!shade){
+   shade=g.createLinearGradient(0,0,300,22);
+   shade.addColorStop(0,'rgba(4,17,36,.65)');shade.addColorStop(.52,'rgba(9,22,44,.4)');shade.addColorStop(1,'rgba(12,21,30,0)');
+   shades.set(g,shade);
+ }
  g.fillStyle=shade;g.fillRect(0,0,640,240);
  g.restore();
 }

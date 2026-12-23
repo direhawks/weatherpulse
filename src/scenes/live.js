@@ -47,8 +47,8 @@ return class LiveScene {
     this.sun = hass.states?.['sun.sun'];
     if (this.state?.weather !== data.condition) this.changed = this.time;
     const theme = config.strip_theme;
-    const photoTiles = STRIP_THEMES[theme].photoTiles;
-    const [id, draw] = scenePainters[photoTiles || theme];
+    const {photoTiles,lightTiles} = STRIP_THEMES[theme];
+    const [id, draw] = scenePainters[photoTiles || lightTiles || theme];
     // Use the tile theme as an immediate fallback while the photo decodes.
     const photoKey = hero && photoTiles ? theme : null;
     if ((this.photo?.key ?? null) !== photoKey) {
@@ -66,7 +66,7 @@ return class LiveScene {
       else hero.style.removeProperty('object-position');
     }
     this.photo?.setWind(data.wind, data.windUnit);
-    this.state = {...conditions(data.condition), id, draw, iconScale: config.icon_size / 100,
+    this.state = {...conditions(data.condition), id, draw, poster:lightTiles ? theme : null, iconScale: config.icon_size / 100,
       conditions: data.days.map(d => d.condition)};
     if (!this.active) {
       this.active = this.visible = true;

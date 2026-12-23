@@ -7,7 +7,7 @@ const read = path => readFileSync(path, 'utf8');
 const version = read('CHANGELOG.md').match(/^## (\d+\.\d+\.\d+)\b/m)?.[1];
 if (!version) throw new Error('Missing release version');
 const parts = ['config', 'art', 'data', 'forecast', 'editor', 'card'].map(name => read('src/' + name + '.js'));
-const scenes = ['sky', 'coast', 'extras', 'city', 'pixel', 'sakura', 'reef', 'savanna', 'rail', 'orbit', 'weather', 'tiles', 'live']
+const scenes = ['sky', 'coast', 'extras', 'city', 'pixel', 'sakura', 'reef', 'savanna', 'rail', 'orbit', 'posters', 'weather', 'tiles', 'live']
   .map(name => read('src/scenes/' + name + '.js'));
 // HACS installs one JS module. Keep photos embedded and defer image decoding
 // and all landscape-specific setup until a nature theme is actually used.
