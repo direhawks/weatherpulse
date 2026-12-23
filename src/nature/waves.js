@@ -1,5 +1,5 @@
 // A small, periodic deep-water wave spectrum. Store the two slope components,
-// not a copy of the scenery. The projection is evaluated from scratch each frame.
+// not a copy of the scenery. Only the moving slopes need sampling each frame.
 const paintWater = (() => {
   const N = 256, stride = N * 2, slope = new Float32Array(stride * N);
   let frame, surface, pixels;
@@ -24,9 +24,9 @@ const paintWater = (() => {
   // The shoreline is fixed. Keep a conservative horizontal span for each
   // row, padded for antialiasing and interpolation at the water's edge.
   const shores = new WeakMap();
-  function visibleSpans(shore, w, rows, top, h) {
+  function visibleSpans(shore, w, rows, top, h, openSea = false) {
     const cached = shores.get(shore);
-    if (cached?.w === w && cached.rows === rows && cached.top === top) return cached;
+    if (cached?.w === w && cached.rows === rows && cached.top === top && cached.openSea === openSea) return cached;
     const mask = document.createElement('canvas');
     mask.width = w;
     mask.height = rows;
@@ -51,7 +51,19 @@ const paintWater = (() => {
     // Upload only the columns containing water. Keep the original sampling
     // grid so cropping cannot shift the wave phase or change reflections.
     const start = Math.min(...left), end = Math.max(...right);
-    const spans = {w,rows,top,left,right,start,end};
+    // Project the fixed shoreline once. Keep the same floating-point
+    // additions as the original full-width pass, including hidden columns.
+    const size = openSea ? .43 : .71;
+    const projection = Array.from({length:rows}, (_,y) => {
+      const d = (y + .5) / rows;
+      const inverse = 1 / (.35 + .65 * d);
+      const step = size * inverse * 1200 / w;
+      const depth = h * 2.85 * size * (1 - inverse);
+      let u = -w * step * .5;
+      for (let x=0; x<left[y]; x++) u += step;
+      return {d,step,depth,u};
+    });
+    const spans = {w,rows,top,left,right,start,end,openSea,projection};
 
     shores.set(shore,spans);
     return spans;
@@ -64,7 +76,7 @@ const paintWater = (() => {
     const h = 432 - top;
     const w = Math.min(620, Math.max(380, g.canvas.width));
     const rows = Math.min(120, Math.max(1, Math.ceil(h)));
-    const spans = visibleSpans(s.shore,w,rows,top,h);
+    const spans = visibleSpans(s.shore,w,rows,top,h,openSea);
     const {left,right,start:origin,end:limit} = spans;
     const width = limit - origin;
     if (width <= 0) return spans;
@@ -86,15 +98,11 @@ const paintWater = (() => {
     const speed = (.51 + .8 * amount) * s.t;
     const softness = (s.weather === 'fog' ? .4 : 1) * (.8 + .2 * daylight);
     const ripples = .065 + amount * .096;
-    const size = openSea ? .43 : .71;
     for (let y = 0; y < rows; y++) {
       const start = left[y], end = right[y];
       if (start >= end) continue;
       let o = (y*w+start)*4;
-      const d = (y + .5) / rows;
-      const inverse = 1 / (.35 + .65 * d);
-      const step = size * inverse * 1200 / w;
-      const depth = h * 2.85 * size * (1 - inverse);
+      const {d,step,depth} = spans.projection[y];
       const fade = Math.min(1, d * 14) * softness;
       const band = 1 / (w * (.03 + .087 * d + .065 * amount));
       const v0 = depth - speed * 24;
@@ -107,9 +115,7 @@ const paintWater = (() => {
       const f0 = v0 - Math.floor(v0), f1 = v1 - Math.floor(v1), f2 = v2 - Math.floor(v2);
       const sparkle = sun * (.94 - .22 * d);
       const short = .1 + .21 * d;
-      let u = -w * step * .5;
-      // Advance with the same floating-point steps as the full-width renderer.
-      for (let x=0; x<start; x++) u += step;
+      let u = spans.projection[y].u;
       for (let x = start; x < end; x++, u += step) {
         const a = (Math.floor(u - speed * 9) & 255) * 2;
         const b = (Math.floor(2.36 * u + speed * 17) & 255) * 2;

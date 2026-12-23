@@ -160,12 +160,17 @@ const paintWeather = (() => {
   // A refracted, inverted image of the surrounding scene inside each bead.
   // One low-resolution copy, then small cropped draws; no pixel reads.
   let lens;
+  // Only fully formed beads have a stable radius. Keep at most one
+  // gradient per pool entry and context, never a cache of rolling shapes.
+  const rims = new WeakMap();
   function glass(g,s,density) {
     if (!lens) {
       const c=document.createElement('canvas');
       c.width=600; c.height=216;
       lens=c.getContext('2d');
     }
+    let fixed = rims.get(g);
+    if (!fixed) rims.set(g, fixed=[]);
     lens.drawImage(g.canvas,0,0,600,216);
     const t=s.t;
     g.lineCap='round';
@@ -221,11 +226,16 @@ const paintWeather = (() => {
       const u=4*r, sy=max(0,min(216-2*u,y*.36+17-u));
       g.drawImage(lens.canvas,max(0,min(600-2*u,x/2-u)),sy,2*u,2*u,-r,-dy,2*r,2*dy);
       g.restore();
-      const rim=g.createLinearGradient(0,-dy,0,dy);
-      rim.addColorStop(0,'rgba(3,14,24,.87)');
-      rim.addColorStop(.44,'rgba(10,21,29,.22)');
-      rim.addColorStop(.78,'rgba(173,216,248,.19)');
-      rim.addColorStop(1,'rgba(223,238,253,.67)');
+      const stable=fall>=1/3 && v===0;
+      let rim=stable && fixed[i];
+      if(!rim){
+        rim=g.createLinearGradient(0,-dy,0,dy);
+        rim.addColorStop(0,'rgba(3,14,24,.87)');
+        rim.addColorStop(.44,'rgba(10,21,29,.22)');
+        rim.addColorStop(.78,'rgba(173,216,248,.19)');
+        rim.addColorStop(1,'rgba(223,238,253,.67)');
+        if(stable)fixed[i]=rim;
+      }
       g.fillStyle=rim;g.fillRect(-r,-dy,2*r,2*dy);
       g.fillStyle='#f8fcff';
       g.globalAlpha=alpha;

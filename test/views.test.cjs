@@ -79,11 +79,17 @@ test("Water spans include a margin and are cached only for matching shore geomet
   const shore = {};
   const view = spans(shore,12,8,424,8);
   assert.equal(view.start,3);
+  assert.equal(view.projection.length,8);
+  const row=view.projection[1];
+  let u=-6*row.step;
+  for(let x=0;x<3;x++)u+=row.step;
+  assert.equal(row.u,u);
   assert.equal(view.end,8);
   assert.equal(view.left[1],3);
   assert.equal(view.right[5],8);
   assert.equal(view.right[6],0);
   assert.equal(spans(shore,12,8,424,8),view);
   assert.notEqual(spans({},12,8,424,8),view);
+  assert.notEqual(spans(shore,12,8,424,8,true).projection[1].step,row.step);
   assert.notEqual(spans(shore,12,8,420,12),view);
 });

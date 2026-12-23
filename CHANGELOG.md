@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- Reuse fixed wave projection terms and stable raindrop gradients while preserving motion and resolution.
+
 ## 1.3.2
 
 - Limit wave updates to water columns and skip hidden rain rings and stars behind terrain. Preserve scene resolution and animation timing.
