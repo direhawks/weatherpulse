@@ -48,7 +48,11 @@ const paintWater = (() => {
         right[k] = Math.min(w, Math.max(right[k],b+2));
       }
     }
-    const spans = {w,rows,top,left,right};
+    // Upload only the columns containing water. Keep the original sampling
+    // grid so cropping cannot shift the wave phase or change reflections.
+    const start = Math.min(...left), end = Math.max(...right);
+    const spans = {w,rows,top,left,right,start,end};
+
     shores.set(shore,spans);
     return spans;
   }
@@ -60,12 +64,15 @@ const paintWater = (() => {
     const h = 432 - top;
     const w = Math.min(620, Math.max(380, g.canvas.width));
     const rows = Math.min(120, Math.max(1, Math.ceil(h)));
+    const spans = visibleSpans(s.shore,w,rows,top,h);
+    const {left,right,start:origin,end:limit} = spans;
+    const width = limit - origin;
+    if (width <= 0) return spans;
     if (frame.width !== w || frame.height !== rows) {
       frame.width = w;
       frame.height = rows;
       pixels = surface.createImageData(w, rows);
     }
-    const {left,right} = visibleSpans(s.shore,w,rows,top,h);
     const data = pixels.data;
     const dusk = s.dusk, dark = s.night, cover = s.cover;
     const shine = (s.shine ?? 0.54) * w;
@@ -132,8 +139,9 @@ const paintWater = (() => {
         data[o++] = alpha * fade * 255;
       }
     }
-    surface.putImageData(pixels, 0, 0);
+    surface.putImageData(pixels, 0, 0, origin, 0, width, rows);
     g.drawImage(frame, 0, top, 1200, h);
+    return spans;
   }
 
   // Window reflections in water. Positions follow the photographed
@@ -177,7 +185,7 @@ const paintWater = (() => {
   }
 
   // Intersecting capillary rings, foreshortened towards the far shore.
-  function rain(g, s, top, density) {
+  function rain(g, s, top, density, spans) {
     const height = 432 - top, { sin, PI } = Math;
     g.save();
     g.lineWidth = .86;
@@ -194,6 +202,18 @@ const paintWater = (() => {
       const y = top + height * d;
       const radius = (.4 + d) * (.7 + (t * (1.6 - .6 * t)) * (6 + random() * 10));
       const k = .1 + d * .137;
+      // Keep the random sequence intact. Include both strokes, the splash
+      // and antialiasing. Near the top the shore may extend above the mask.
+      const dy = Math.max(5, radius*k+2);
+      if (y-top > dy) {
+        const scale = spans.rows / height;
+        const first = Math.floor((y-top-dy)*scale);
+        const last = Math.min(spans.rows-1, Math.floor((y-top+dy)*scale));
+        const lo = (x-radius-3)*spans.w/1200, hi = (x+radius+3)*spans.w/1200;
+        let row = first;
+        while (row <= last && (hi < spans.left[row] || lo > spans.right[row])) row++;
+        if (row > last) continue;
+      }
       const a = (1 - t) * (1 - t) * (.22 + d * .36) * (1 - .55 * s.night);
       g.globalAlpha = a;
       g.beginPath();
@@ -212,9 +232,9 @@ const paintWater = (() => {
     const top = 432 * s.water;
     const sea = ['dunes','faroe','cliffs','harbour','camper','lighthouse','glacier'].includes(s.theme);
     const amount = Math.min(1, (sea ? .43 : ['bridge','waterfall'].includes(s.theme) ? .26 : .08) + .64 * s.wind);
-    facets(g, s, top, amount, sea);
+    const spans = facets(g, s, top, amount, sea);
     if (lights[s.theme]) harbour(g, s);
     const shower = { rainy: .72, pouring: 1.6, 'lightning-rainy': 1.3, hail: .66, 'snowy-rainy': .45, exceptional: 1.38 }[s.weather];
-    if (shower) rain(g, s, top, shower);
+    if (shower) rain(g, s, top, shower, spans);
   };
 })();

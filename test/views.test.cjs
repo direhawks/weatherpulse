@@ -78,6 +78,8 @@ test("Water spans include a margin and are cached only for matching shore geomet
   const spans = vm.runInNewContext(waves.replace("return function paintWater", "return visibleSpans; function paintWater") + "\npaintWater", {document});
   const shore = {};
   const view = spans(shore,12,8,424,8);
+  assert.equal(view.start,3);
+  assert.equal(view.end,8);
   assert.equal(view.left[1],3);
   assert.equal(view.right[5],8);
   assert.equal(view.right[6],0);
