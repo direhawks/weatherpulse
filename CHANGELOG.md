@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Pace live scenes at their native rate or a lower local ThemePulse limit. Stop drawing when hidden.
+
 ## 1.2.1
 
 - Check for private files and generated output in CI. Publish the browser-tested bundle without rebuilding it.
