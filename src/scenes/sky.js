@@ -1,7 +1,15 @@
 const clamp=(x,low=0,high=1)=>Math.max(low,Math.min(x,high));
 const tau=2*Math.PI, {sin,cos,abs,floor,round,sqrt,pow}=Math;
 const mod=(a,b)=>a-b*floor(a/b);
-const rand=i=>mod(sin(i*12.9898+7.61)*43758.5453,1);
+// Shared by particles, terrain and forecast tiles. Keep the table bounded
+// even for non-integer noise samples and time-dependent seeds.
+const seeds=new Float64Array(4096);
+function rand(i){
+ if(Number.isInteger(i)&&i>=0&&i<seeds.length){
+   return seeds[i] ||= mod(sin(i*12.9898+7.61)*43758.5453,1);
+ }
+ return mod(sin(i*12.9898+7.61)*43758.5453,1);
+}
 const smooth=(a,b,x)=>{let r=clamp((x-a)/(b-a));return r*r*(3-2*r)};
 const blend=(a,b,p)=>a.map((v,i)=>round(v+(b[i]-v)*clamp(p)));
 const rgb=(a,f=1)=>'rgba('+a.join(',')+','+clamp(f)+')';
@@ -87,15 +95,21 @@ function skyColors(s){
  if(s.id===7)return [blend(top,[123,45,79],.33*s.dusk),blend(mid,[235,86,32],.71*s.dusk),blend(edge,[255,170,39],.75*s.dusk)];
  return [top,mid,edge];
 }
+let starField;
 function stars(g,s){
  const w=(1-s.day)*(1-s.dusk*.68)*(1-s.cloud*.92);
  if(w<.01)return;
  g.save();g.globalAlpha=w;
+ starField??=Array.from({length:225},(_,j)=>({
+   origin:rand(j)*640,speed:.22+.16*rand(33+j),y:rand(j+881)*146,
+   r:.42+rand(j+313)**4*1.38,frequency:1+rand(282+j),
+   colour:j%3?'rgba(235,248,255,':'rgba(255,223,174,'
+ }));
  for(let j=0;j<(s.id===4?225:112);j++){
-   const x=mod(rand(j)*640+s.t*(.22+.16*rand(33+j)),640),y=rand(j+881)*146;
-   let r=.42+rand(j+313)**4*1.38;
-   const val=.55+.4*sin(s.t*(1+rand(282+j))+j);
-   g.fillStyle=rgb(j%3?[235,248,255]:[255,223,174],val);
+   const {origin,speed,y,r,frequency,colour}=starField[j];
+   const x=mod(origin+s.t*speed,640);
+   const val=.55+.4*sin(s.t*frequency+j);
+   g.fillStyle=colour+val+')';
    if(s.id===3)g.fillRect(round(x/2)*2,round(y/2)*2,2,2);
    else g.fillRect(x,y,r,r);
    if(j%13===1){g.fillRect(x-2*val,y,5*val,1);g.fillRect(x,y-2*val,1,5*val)}
@@ -237,9 +251,17 @@ function cutClouds(g,s){
    g.restore();
  }
 }
+const skies=new WeakMap();
 function drawSky(g,s){
- const colors=skyColors(s);
- g.fillStyle=vert(g,0,175,colors.map(v=>rgb(v)));g.fillRect(0,0,640,240);
+ const {id,day,dusk,cloud,storm}=s;
+ let sky=skies.get(g);
+ if(!sky||sky.id!==id||sky.day!==day||sky.dusk!==dusk||sky.cloud!==cloud||sky.storm!==storm){
+   const colors=skyColors(s);
+   sky={id,day,dusk,cloud,storm,colors,gradient:vert(g,0,175,colors.map(v=>rgb(v)))};
+   skies.set(g,sky);
+ }
+ const {colors}=sky;
+ g.fillStyle=sky.gradient;g.fillRect(0,0,640,240);
  stars(g,s);
  if(s.id===4)ribbon(g,s);
  celestial(g,s);

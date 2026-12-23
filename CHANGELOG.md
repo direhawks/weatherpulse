@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Add ten Light themes with cached scenery, live weather and moving details.
+- Reuse fixed star, sky, wave and terrain calculations in the original animated themes without changing motion settings.
+
 ## 1.3.3
 
 - Reuse fixed wave projection terms and stable raindrop gradients while preserving motion and resolution.

@@ -54,6 +54,36 @@ const STRIP_THEMES = {
   orbit: { name: ['I kredsløb', 'In orbit'], colours: {
     background: '#100f2a', text_color: '#f6f7ff', warm_color: '#f6f1ff', cold_color: '#84d5fd', rain_color: '#c2baff'
   } },
+  islets: { name: ['Let · Skærgård', 'Light · Island sail'], lightTiles: 'coast', colours: {
+    background: '#102d3a', warm_color: '#ffd28e', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  tuscany: { name: ['Let · Toscana', 'Light · Tuscan dawn'], lightTiles: 'savanna', colours: {
+    background: '#352335', warm_color: '#ffba78', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  gondola: { name: ['Let · Alpebanen', 'Light · Alpine lift'], lightTiles: 'fjord', colours: {
+    background: '#142940', warm_color: '#ffbd7d', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  kyoto: { name: ['Let · Kyotos haver', 'Light · Kyoto gardens'], lightTiles: 'sakura', colours: {
+    background: '#30223e', warm_color: '#ffacaf', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  polder: { name: ['Let · Vindmøllen', 'Light · The windmill'], lightTiles: 'rail', colours: {
+    background: '#132e32', warm_color: '#ffdb8d', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  stargazer: { name: ['Let · Kosmos', 'Light · Cosmos'], lightTiles: 'orbit', colours: {
+    background: '#131c3b', warm_color: '#ffbbb0', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  skyline: { name: ['Let · Havnebroen', 'Light · Harbour bridge'], lightTiles: 'city', colours: {
+    background: '#1a2141', warm_color: '#ffc179', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  ember: { name: ['Let · Skovhytten', 'Light · Forest hideaway'], lightTiles: 'rail', colours: {
+    background: '#112831', warm_color: '#ffd188', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  mesa: { name: ['Let · Den røde kløft', 'Light · Red canyon'], lightTiles: 'savanna', colours: {
+    background: '#39202a', warm_color: '#ffca83', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
+  lanterns: { name: ['Let · Lysfest', 'Light · Lantern festival'], lightTiles: 'coast', colours: {
+    background: '#221c39', warm_color: '#ffb970', cold_color: '#a4e7ef', rain_color: '#a5d9ff'
+  } },
   dunes: { name: ['Klitternes lys', 'Dune light'], photoTiles: 'coast', colours: {
     background: '#262224', warm_color: '#ffd091', cold_color: '#adceea', rain_color: '#b0d7fa'
   } },

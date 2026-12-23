@@ -91,9 +91,8 @@ function fjord(g,s){
  const {t,sunX,day,cloud,dusk,snow,wind}=s;
  const k=day*(1-cloud*.62),ice=rgb(blend([139,214,221],[255,255,250],k));
  const glowtone=blend([53,232,189],[255,172,78],day*.58+dusk);
- for(let j=0;j<3;j++){
+ fjord.ridges??=Array.from({length:3},(_,j)=>{
   const path=[];
-  let mcolor=blend([32-j*12,68-j*24,89-j*23],[104-j*32,151-j*35,172-j*25],k);
   for(let i=0;i<=320;i++){
     const x=i*2;
     let y=153+j*9-(.6+.34*sin(x*.012+1.6))*(abs(sin(x*.013+4*j)*46)+8*sin(i*.14)+4*sin(i*.31)+2*rand(i));
@@ -101,6 +100,11 @@ function fjord(g,s){
     if(j===2)y+=17*sin(.009*x-1.6);
     path.push(x,y);
   }
+  return path;
+ });
+ for(let j=0;j<3;j++){
+  const path=fjord.ridges[j];
+  const mcolor=blend([32-j*12,68-j*24,89-j*23],[104-j*32,151-j*35,172-j*25],k);
   g.save();g.beginPath();for(let i=0;i<path.length;i+=2)g.lineTo(path[i],path[i+1]);
   g.lineTo(640,178);g.lineTo(0,178);g.closePath();g.clip();g.fillStyle=rgb(mcolor);g.fillRect(0,0,640,178);
   if(j<2){
@@ -122,7 +126,7 @@ function fjord(g,s){
    const strength=clamp(cos(x*.014+t*.42-y*.058)+.18);
    const p=(1-day)*strength*(1-cloud)*.69;
    const q=clamp(1-abs(x-sunX)/(12+depth*59))*(1-cloud)*.94*s.visible;
-   g.fillStyle=rgb(blend(glowtone,[255,246,211],q),(.08+p+q)*(.55+.4*sin(i*.74+t*2.21)));
+   g.fillStyle=rgb(q?blend(glowtone,[255,246,211],q):glowtone,(.08+p+q)*(.55+.4*sin(i*.74+t*2.21)));
    g.fillRect(x,y,1+depth*14+wind*3,.45+depth*.75);
  }
  for(let q=0;q<2;q++){

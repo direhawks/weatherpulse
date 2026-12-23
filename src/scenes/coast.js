@@ -51,19 +51,27 @@ function coast(ctx,s){
     c.globalAlpha=.16;stroke(pale,.09+q*.042,foam)
   }
   c.globalAlpha=1;
+  // Preserve the original seeded sequence. Only motion and the sun
+  // position change across frames, not the shape of the wave field.
+  coast.glints??=Array.from({length:5*285},()=>{
+    const d=r();
+    return {d,x0:640*r(),speed:1.9+r()*.45,phase:r()*21,
+      y0:169+72*d*d,width:.6+10*d*r(),spread:(12+d*115)*r()+8};
+  });
   for(let layer=0;layer<5;layer++){
     const texture=new Path2D(),shine=new Path2D();
     for(let i=0;i<285;i++){
-      const d=r(), x=640*r()+2.1*d*sin(wash+3*i), ph=wash*(1.9+r()*.45)+r()*21;
-      const y=169+72*d*d+(.15+d)*sin(ph);
-      const w=(.6+10*d*r())*(1.25+cos(ph)*.68);
+      const {d,x0,speed,phase,y0,width,spread}=coast.glints[layer*285+i];
+      const x=x0+2.1*d*sin(wash+3*i), ph=wash*speed+phase;
+      const rise=sin(ph), y=y0+(.15+d)*rise;
+      const w=width*(1.25+cos(ph)*.68);
       texture.moveTo(x,y);texture.lineTo(x+w,y+.08);
-      if(Math.abs(x-sunX)<(12+d*115)*r()+8+6*sin(27*d+t)&&sin(ph)>.08){
+      if(gold>0&&rise>.08&&Math.abs(x-sunX)<spread+6*sin(27*d+t)){
         shine.moveTo(x,y);shine.lineTo(x+w,y)
       }
     }
     c.globalAlpha=.12+layer*.038;stroke(layer%2===0?pale:shadow,.39+layer*.112,texture);
-    c.globalAlpha=gold*(.72+.05*layer);stroke(beam,.72+layer*.15,shine);
+    if(gold>0){c.globalAlpha=gold*(.72+.05*layer);stroke(beam,.72+layer*.15,shine)}
   }
   c.globalAlpha=1;
   const sprite=coast.layer||(coast.layer=document.createElement('canvas'));
@@ -194,11 +202,15 @@ function coast(ctx,s){
   const blade=[shadow,deep,bank,tone([12,32,41],[125,132,73],[122,81,48]),tone([35,48,58],[198,170,96],[170,110,51])];
   seed=3319;
   const fringe=blade.map(()=>new Path2D()),heads=new Path2D();
-  for(let i=0;i<1020;i++){
+  coast.grass??=Array.from({length:1020},(_,i)=>{
     const x=i<340?r()*165:406+r()*239;
     const y=(x<200?207+x*.227:241-(x-406)*.27)+r()*(x<200?38:9+(x-406)*.28);
-    const h=3+18*(r()**3), lean=h*(wind*.61-.28+.53*r()+(.08+.17*wind)*sin(x*.067-t*2.5));
-    const tuft=fringe[Math.floor(r()*5)];
+    const h=3+18*(r()**3), tilt=.53*r(), index=Math.floor(r()*5);
+    return {x,y,h,tilt,index};
+  });
+  for(const {x,y,h,tilt,index} of coast.grass){
+    const lean=h*(wind*.61-.28+tilt+(.08+.17*wind)*sin(x*.067-t*2.5));
+    const tuft=fringe[index];
     tuft.moveTo(x-.86,y);tuft.quadraticCurveTo(x,y-.63*h,x+lean,y-h);
     tuft.quadraticCurveTo(x+.8,y-.65*h,x+.93,y);tuft.closePath();
     if(h>15){heads.moveTo(x+lean,y-h);heads.ellipse(x+lean,y-h,.65,2.55,Math.atan2(lean,h)*1.3,0,TAU)}

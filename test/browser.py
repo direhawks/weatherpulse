@@ -16,6 +16,7 @@ SEASONAL_THEMES = (
 )
 PHOTO_THEMES = ("dunes", "autumn", "lofoten", "faroe", *SEASONAL_THEMES)
 THEMES = ("coast", "paper", "city", "pixel", "fjord", "sakura", "reef", "savanna", "rail", "orbit",
+          "islets", "tuscany", "gondola", "kyoto", "polder", "stargazer", "skyline", "ember", "mesa", "lanterns",
           *PHOTO_THEMES)
 COMPACT = ("curve", "mini", "side", "glass", "rows")
 
@@ -354,6 +355,11 @@ def check_live_themes(page, card):
     assert not scene_changes(card)
     page.emulate_media(reduced_motion="no-preference")
     assert scene_changes(card)
+    card.evaluate('card => card.setConfig({...settings, strip_theme: "gondola", strip_view: "mini"})')
+    assert scene_changes(card)
+    page.emulate_media(reduced_motion="reduce")
+    assert not scene_changes(card)
+    page.emulate_media(reduced_motion="no-preference")
     card.evaluate('card => card.setConfig({...settings, strip_theme: "coast", animations: false})')
     assert not scene_changes(card)
     card.evaluate('card => card.setConfig({...settings, strip_view: "classic"})')
