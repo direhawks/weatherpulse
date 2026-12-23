@@ -203,6 +203,16 @@ def check_photo_updates(page, card):
     assert len(photos) == len(PHOTO_THEMES)
     page.emulate_media(reduced_motion="no-preference")
     assert scene_changes(card)
+    card.evaluate("""el => {
+      el.pulseFrameClock = {rate:0};
+      el.dispatchEvent(new Event('pulse-clock-change'));
+    }""")
+    assert not scene_changes(card)
+    card.evaluate("""el => {
+      delete el.pulseFrameClock;
+      el.dispatchEvent(new Event('pulse-clock-change'));
+    }""")
+    assert scene_changes(card)
     card.evaluate("(card, strip_theme) => card.setConfig({...settings, strip_theme, animations: false})",
                   PHOTO_THEMES[-1])
     assert not scene_changes(card)

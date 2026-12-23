@@ -2,6 +2,7 @@
 return class LiveScene {
   constructor(shell) {
     this.shell = shell;
+    this.host = shell.getRootNode().host;
     this.time = 0;
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
     this.resize = new ResizeObserver(() => this.redraw());
@@ -11,8 +12,10 @@ return class LiveScene {
     });
     this.redraw = () => {
       if (!this.active) return;
-      cancelAnimationFrame(this.frame);
+      this.unsubscribe?.();
+      this.unsubscribe = null;
       clearTimeout(this.timer);
+
       this.last = performance.now();
       this.paint(true);
       this.schedule();
@@ -20,12 +23,11 @@ return class LiveScene {
     this.step = now => {
       if (!this.active || !this.visible || document.hidden) return;
       const elapsed = now - this.last;
-      if (elapsed >= 40) {
+      if (elapsed >= 1) {
         this.last = now;
         this.time += Math.min(.13, elapsed / 1000);
         this.paint(false);
       }
-      this.schedule();
     };
   }
 
@@ -69,6 +71,7 @@ return class LiveScene {
     if (!this.active) {
       this.active = this.visible = true;
       this.visibility.observe(this.shell);
+      this.host.addEventListener('pulse-clock-change', this.redraw);
       this.motion.addEventListener('change', this.redraw);
       document.addEventListener('visibilitychange', this.redraw);
     }
@@ -77,8 +80,14 @@ return class LiveScene {
 
   schedule() {
     if (!this.visible || document.hidden) return;
-    if (this.config.animations && !this.motion.matches) this.frame = requestAnimationFrame(this.step);
-    else this.timer = setTimeout(this.redraw, 60000);
+    const clock = this.host.pulseFrameClock;
+    if (!this.config.animations || this.motion.matches || clock?.rate === 0) {
+      this.timer = setTimeout(this.redraw, 60000);
+    } else if (clock) {
+      this.unsubscribe = clock.subscribe(this.step, 25);
+    } else {
+      this.timer = setInterval(() => this.step(performance.now()), 40);
+    }
   }
 
   paint(force) {
@@ -94,7 +103,7 @@ return class LiveScene {
     s.t = this.time;
     if (this.hero) {
       if (this.photo?.ready) {
-        this.photo.paint(this.hero, s, !this.config.animations || this.motion.matches);
+        this.photo.paint(this.hero, s, !this.config.animations || this.motion.matches || this.host.pulseFrameClock?.rate === 0);
         if (this.hero.canvas.dataset.photo !== this.photo.key) this.hero.canvas.dataset.photo = this.photo.key;
         if (this.photo.seasonal && this.hero.canvas.dataset.month !== String(s.month))
           this.hero.canvas.dataset.month = s.month;
@@ -113,10 +122,12 @@ return class LiveScene {
   }
 
   disconnect() {
-    cancelAnimationFrame(this.frame);
+    this.unsubscribe?.();
+    this.unsubscribe = null;
     clearTimeout(this.timer);
     this.visibility.disconnect();
     this.resize.disconnect();
+    this.host.removeEventListener('pulse-clock-change', this.redraw);
     this.motion.removeEventListener('change', this.redraw);
     document.removeEventListener('visibilitychange', this.redraw);
     this.active = false;
