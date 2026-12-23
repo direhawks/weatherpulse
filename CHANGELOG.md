@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- Skip wave shading outside the visible shoreline while preserving scene resolution and timing.
+
 ## 1.3.0
 
 - Pace live scenes at their native rate or a lower local ThemePulse limit. Stop drawing when hidden.

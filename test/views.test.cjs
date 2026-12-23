@@ -64,3 +64,24 @@ test("Curve leaves gaps for missing lows without breaking the high series", () =
   assert.equal(count("warm", "h.001"), 3);
   assert.doesNotMatch(svg, /NaN|undefined/);
 });
+
+test("Water spans include a margin and are cached only for matching shore geometry", () => {
+  const waves = fs.readFileSync(path.join(__dirname, "../src/nature/waves.js"), "utf8");
+  const document = { createElement: () => ({ getContext: () => ({
+    setTransform(){}, fill(){}, stroke(){},
+    getImageData(x,y,w,h){
+      const data = new Uint8ClampedArray(w*h*4);
+      data[4*(w*3+5)+3] = 255;
+      return {data};
+    }
+  }) }) };
+  const spans = vm.runInNewContext(waves.replace("return function paintWater", "return visibleSpans; function paintWater") + "\npaintWater", {document});
+  const shore = {};
+  const view = spans(shore,12,8,424,8);
+  assert.equal(view.left[1],3);
+  assert.equal(view.right[5],8);
+  assert.equal(view.right[6],0);
+  assert.equal(spans(shore,12,8,424,8),view);
+  assert.notEqual(spans({},12,8,424,8),view);
+  assert.notEqual(spans(shore,12,8,420,12),view);
+});

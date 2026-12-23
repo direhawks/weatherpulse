@@ -21,6 +21,38 @@ const paintWater = (() => {
     }
   }
 
+  // The shoreline is fixed. Keep a conservative horizontal span for each
+  // row, padded for antialiasing and interpolation at the water's edge.
+  const shores = new WeakMap();
+  function visibleSpans(shore, w, rows, top, h) {
+    const cached = shores.get(shore);
+    if (cached?.w === w && cached.rows === rows && cached.top === top) return cached;
+    const mask = document.createElement('canvas');
+    mask.width = w;
+    mask.height = rows;
+    const ctx = mask.getContext('2d', {willReadFrequently:true});
+    ctx.setTransform(w/1200, 0, 0, rows/h, 0, -top*rows/h);
+    ctx.fill(shore);
+    ctx.lineWidth = 6;
+    ctx.stroke(shore);
+    const rgba = ctx.getImageData(0,0,w,rows).data;
+    const left = new Uint16Array(rows).fill(w), right = new Uint16Array(rows);
+    for (let y=0; y<rows; y++) {
+      const row = y*w*4+3;
+      let a=0, b=w;
+      while (a<w && !rgba[row+a*4]) a++;
+      if (a===w) continue;
+      while (b>a && !rgba[row+(b-1)*4]) b--;
+      for (let k=Math.max(0,y-2); k<=Math.min(rows-1,y+2); k++) {
+        left[k] = Math.max(0, Math.min(left[k],a-2));
+        right[k] = Math.min(w, Math.max(right[k],b+2));
+      }
+    }
+    const spans = {w,rows,top,left,right};
+    shores.set(shore,spans);
+    return spans;
+  }
+
   // The three bands travel at different speeds and directions. Gravity waves
   // have a phase velocity proportional to the square root of the wavelength.
   function facets(g, s, top, amount, openSea) {
@@ -33,6 +65,7 @@ const paintWater = (() => {
       frame.height = rows;
       pixels = surface.createImageData(w, rows);
     }
+    const {left,right} = visibleSpans(s.shore,w,rows,top,h);
     const data = pixels.data;
     const dusk = s.dusk, dark = s.night, cover = s.cover;
     const shine = (s.shine ?? 0.54) * w;
@@ -47,7 +80,10 @@ const paintWater = (() => {
     const softness = (s.weather === 'fog' ? .4 : 1) * (.8 + .2 * daylight);
     const ripples = .065 + amount * .096;
     const size = openSea ? .43 : .71;
-    for (let y = 0, o = 0; y < rows; y++) {
+    for (let y = 0; y < rows; y++) {
+      const start = left[y], end = right[y];
+      if (start >= end) continue;
+      let o = (y*w+start)*4;
       const d = (y + .5) / rows;
       const inverse = 1 / (.35 + .65 * d);
       const step = size * inverse * 1200 / w;
@@ -65,7 +101,9 @@ const paintWater = (() => {
       const sparkle = sun * (.94 - .22 * d);
       const short = .1 + .21 * d;
       let u = -w * step * .5;
-      for (let x = 0; x < w; x++, u += step) {
+      // Advance with the same floating-point steps as the full-width renderer.
+      for (let x=0; x<start; x++) u += step;
+      for (let x = start; x < end; x++, u += step) {
         const a = (Math.floor(u - speed * 9) & 255) * 2;
         const b = (Math.floor(2.36 * u + speed * 17) & 255) * 2;
         const c = (Math.floor(6.05 * u - speed * 18) & 255) * 2;
