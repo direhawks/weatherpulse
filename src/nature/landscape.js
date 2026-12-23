@@ -150,6 +150,21 @@ function drift(g,img,t,y,w,h,opacity){
 }
 const moonX = {windmill:424,cliffs:206,church:333,harbour:233,oak:337};
 const canopyLight = {orchard:503,boathouse:581,bridge:1052,pond:712,beeches:1124};
+// Star positions and the skyline are fixed for the lifetime of a view.
+function visibleStars(g,s,matte){
+ const stars=[];
+ g.save();
+ g.resetTransform();
+ g.lineWidth=24; // retain the full halo and antialiased edge
+ g.lineJoin='round';
+ for(let j=0;j<320;j++){
+  const d=rand(j+71),x=rand(j+100)*1200,b=rand(j+7347)*(s.style?275:255);
+  if(matte || g.isPointInPath(s.horizon,x,b) || g.isPointInStroke(s.horizon,x,b))
+   stars.push({j,d,x,b,r:.54+1.6*d*d});
+ }
+ g.restore();
+ return stars;
+}
 function atmosphere(g,s,view){
  const {theme,t,night,dusk,wind,cover,sun}=s;
  const tx=t*((s.style?11:14)+wind*57),y=432*s.sky;
@@ -160,9 +175,9 @@ function atmosphere(g,s,view){
   if(night>(s.style?.1:.15) && cover<(s.style?.84:.83)){
    g.save();g.globalCompositeOperation='screen';
    g.fillStyle='#fffcf4';
-   for(let j=0;j<320;j++){
-    const d=rand(j+71),x=rand(j+100)*1200,b=rand(j+7347)*(s.style?275:255);
-    g.globalAlpha=bound((.3+.23*sin(t*(.67+d)+j)+.5*d)*night*(1-cover));let r=.54+1.6*d*d;
+   view.stars ??= visibleStars(g,s,matte);
+   for(const {j,d,x,b,r} of view.stars){
+    g.globalAlpha=bound((.3+.23*sin(t*(.67+d)+j)+.5*d)*night*(1-cover));
     g.fillRect(x,b,r,r);
     if(j%42===11)glow(g,x,b,7,7,'167,207,255',.5);
    }

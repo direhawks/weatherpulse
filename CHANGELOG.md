@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- Limit wave updates to water columns and skip hidden rain rings and stars behind terrain. Preserve scene resolution and animation timing.
+
 ## 1.3.1
 
 - Skip wave shading outside the visible shoreline while preserving scene resolution and timing.

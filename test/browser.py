@@ -201,6 +201,17 @@ def check_photo_updates(page, card):
         expect(card.locator("header .provider")).to_have_text("North Bay")
         expect(hero).to_have_attribute("data-photo", theme)
     assert len(photos) == len(PHOTO_THEMES)
+    # Check that a narrow shoreline still animates after switching scenes.
+    card.evaluate("""card => {
+      card.setConfig({...settings, strip_theme:"cliffs", strip_view:"mini", days:5,
+        scene_scale:82, forecast_scale:75, scale_y:132});
+      const primary = {...fixture.states[settings.entity], state:"pouring"};
+      card.hass = {...fixture, states:{...fixture.states, [settings.entity]:primary}};
+    }""")
+    expect(hero).to_have_attribute("data-photo", "cliffs")
+    expect(hero).to_have_attribute("width", "1296")
+    expect(hero).to_have_attribute("height", "432")
+    expect(card.locator("button[data-day]")).to_have_count(5)
     page.emulate_media(reduced_motion="no-preference")
     assert scene_changes(card)
     card.evaluate("""el => {
@@ -213,6 +224,7 @@ def check_photo_updates(page, card):
       el.dispatchEvent(new Event('pulse-clock-change'));
     }""")
     assert scene_changes(card)
+    card.evaluate("card => card.hass = fixture")
     card.evaluate("(card, strip_theme) => card.setConfig({...settings, strip_theme, animations: false})",
                   PHOTO_THEMES[-1])
     assert not scene_changes(card)
