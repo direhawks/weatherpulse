@@ -509,7 +509,7 @@ def main():
         expect(card.locator("button[data-day]")).to_have_count(5)
         if args.shot:
             card.evaluate("""card => {
-              card.setConfig({...settings, strip_theme: "boathouse"});
+              card.setConfig({...settings, strip_theme: "boathouse", strip_view: "mini"});
               const sun = {state: "above_horizon", attributes: {
                 elevation: 26,
                 next_rising: "2026-10-13T05:40:00Z",
@@ -524,6 +524,18 @@ def main():
             card.locator("ha-card").screenshot(path=str(target), animations="disabled", omit_background=True)
             print(f"Saved {target}")
         else:
+            card.evaluate("""card => {
+              for (const strip_view of ["mini", "side", "classic"]) {
+                for (const weather_tint of [false, true, false]) {
+                  card.setConfig({...settings, strip_view, strip_theme:"coast", weather_tint});
+                  const days = card.shadowRoot.querySelectorAll("button[data-day]");
+                  if (!days.length || [...days].some(day =>
+                    (getComputedStyle(day).backgroundImage !== "none") !== weather_tint))
+                    throw Error("Unexpected background in " + strip_view);
+                }
+              }
+              card.setConfig(settings);
+            }""")
             check_layouts(page, card)
             check_sources(card)
             check_motion(page, card)

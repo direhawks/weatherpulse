@@ -223,6 +223,7 @@ class WeatherPulseEditor extends HTMLElement {
         ${select("precision", t("Temperatur", "Temperature"), [[0, t("Hele grader", "Whole degrees")], [1, t("Én decimal", "One decimal place")]], true)}`)}
       ${group("motion", t("Animationer", "Animations"), "M2 8h11a3 3 0 1 0-3-3 M2 12h17a2.5 2.5 0 1 0 0-5 M2 16h11a3 3 0 1 1-3 3", `
         ${toggle("animations", t("Bevægelse", "Motion"))}
+        ${toggle("weather_tint", t("Vejrafhængige baggrundsfarver", "Weather-dependent forecast backgrounds"))}
         ${toggle("effects", t("Vejreffekter i baggrunden", "Background weather effects"))}
         <small>${t("Animationerne følger enhedens indstilling for reduceret bevægelse.", "Animations respect your device’s reduced motion setting.")}</small>`)}
     </section>`;

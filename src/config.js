@@ -6,7 +6,7 @@ const DEFAULTS = {
   margin_top: 0, margin_right: 0, margin_bottom: 0, margin_left: 0,
   background: '#192432', text_color: '#f5f9ff', muted_color: '#afc1d4', opacity: 96,
   warm_color: '#ffd17c', cold_color: '#8de3e1', rain_color: '#7ac4ff',
-  animations: true, effects: true, show_source: true, show_wind: true,
+  animations: true, effects: true, weather_tint: false, show_source: true, show_wind: true,
   show_rain: true, show_current: true
 };
 

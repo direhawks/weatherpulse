@@ -60,7 +60,8 @@ header{justify-content:space-between;gap:.45em;padding-bottom:calc(1.05 * var(--
 .plot .hi::before{top:calc(100% + .42em)}
 .plot .lo::before{top:-.42em}
 .l2,.l7{gap:calc(.36*var(--s))}
-.l2 button{background:linear-gradient(to bottom,color-mix(in srgb,var(--tint) 18%,transparent),var(--dim));padding:calc(.85*var(--v)) 0;gap:calc(.6*var(--v))}
+.l2 button{padding:calc(.85*var(--v)) 0;gap:calc(.6*var(--v))}
+:where([data-weather-tint]) .l2 button{background:linear-gradient(to bottom,color-mix(in srgb,var(--tint) 18%,transparent),var(--dim));}
 .l2 .hi{font-size:1.48em;font-weight:540}
 .l2 .lo{margin-top:calc(-.34 * var(--v))}
 .l2 .rain{border-top:1px solid var(--line);width:85%;padding-top:calc(.65*var(--v))}
@@ -87,7 +88,7 @@ header{justify-content:space-between;gap:.45em;padding-bottom:calc(1.05 * var(--
 .thermo .hi{transform:translate(-50%,-.25em)}
 .thermo .lo{transform:translate(-50%,.25em)}
 .l6 button{padding:calc(.66 * var(--v)) 0;border-bottom:2px solid var(--line)}
-.l6 button[aria-pressed=true]{background:color-mix(in srgb,var(--tint) 12%,transparent);border-color:var(--tint)}
+:where([data-weather-tint]) .l6 button[aria-pressed=true]{background:color-mix(in srgb,var(--tint) 12%,transparent);border-color:var(--tint)}
 .l7 .cell{display:block;text-align:center;padding:calc(.54 * var(--v)) 0;border-radius:6px;width:100%;background:color-mix(in srgb,currentColor var(--heat),transparent)}
 .l7 button{gap:calc(.35*var(--v))}
 .l7 .rain,.l7 .speed{padding-top:calc(.26*var(--v))}

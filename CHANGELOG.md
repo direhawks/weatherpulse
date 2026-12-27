@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Use uniform forecast backgrounds by default. Turn on weather-based tints in the editor or with `weather_tint: true` to restore the previous colours.
+
 ## 1.4.0
 
 - Add ten Light themes with cached scenery, live weather and moving details.
