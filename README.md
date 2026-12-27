@@ -42,6 +42,7 @@ strip_view: curve
 strip_theme: fjord
 scene_scale: 100
 forecast_scale: 100
+weather_tint: false  # Enable weather-based accents in Mini, Side, Classic and layout 6
 ```
 
 - The card switches to the backup if the primary is missing, unknown or unavailable, or if only the backup has a usable forecast. It switches back when the primary recovers.
