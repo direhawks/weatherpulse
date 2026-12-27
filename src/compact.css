@@ -36,7 +36,7 @@
 [data-view].decimals .strip-temps{font-size:min(1em,12cqw)}
 [data-view].decimals .strip-temps .hi{font-size:1.12em}
 [data-theme=pixel].decimals .strip-temps{letter-spacing:-.05em}
-[data-view=mini] .compact button,[data-view=side] .compact button{
+[data-weather-tint]:is([data-view=mini],[data-view=side]) .compact button{
   background-image:linear-gradient(165deg,color-mix(in srgb,var(--tint) 26%,transparent),var(--dim))}
 [data-theme=paper] .compact .wp-icon,[data-theme=sakura] .compact .wp-icon{
   filter:drop-shadow(0 1px 1px #17254450)}

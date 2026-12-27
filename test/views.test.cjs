@@ -8,6 +8,11 @@ const code = ["config", "forecast"].map(name =>
 ).join("\n");
 const { cardConfig, curve, STRIP_THEMES } = vm.runInNewContext(code + "\n({cardConfig, curve, STRIP_THEMES})");
 
+test("Forecast tint is opt-in", () => {
+  for (const value of [undefined, false, "true", true])
+    assert.equal(cardConfig({weather_tint:value}).weather_tint, value === true);
+});
+
 test("Weather strips defaults are safe for older cards and invalid settings", () => {
   for (const input of [{ layout: 2 }, { strip_theme: "constructor", strip_view: "missing" }]) {
     const config = cardConfig(input);
