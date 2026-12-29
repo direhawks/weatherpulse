@@ -3,6 +3,7 @@ class WeatherPulseEditor extends HTMLElement {
     super();
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("toggle", ({ target }) => {
+      if (target.dataset.key === "design") this.updateGallery();
       if (!target.open || !target.matches("details")) return;
       for (const other of root.querySelectorAll("details[open]")) {
         if (other !== target) other.open = false;
@@ -15,13 +16,28 @@ class WeatherPulseEditor extends HTMLElement {
       }
     });
     root.addEventListener("change", ({ target }) => {
-      if (target.matches("select")) {
+      if (target.name === 'category') {
+        this.page = 0;
+        this.updateGallery();
+      } else if (target.name === 'layout' && target.value === '2') {
+        const c = cardConfig(this.config);
+        if (c.strip_view !== 'classic') this.lastAnimated = c.strip_view;
+        this.change({layout:2, strip_view:'classic'});
+      } else if (target.matches("select")) {
         this.change({ [target.name]: target.dataset.number ? Number(target.value) : target.value });
       } else if (target.matches('input[type="checkbox"]')) {
         this.change({ [target.name]: target.checked });
       }
     });
     root.addEventListener("click", ({ target }) => {
+      const button = target.closest('button');
+      if (!button) return;
+      if (button.dataset.family) return this.setFamily(button.dataset.family);
+      if (button.dataset.theme) return this.change({strip_theme: button.dataset.theme});
+      if (button.dataset.step) {
+        this.page += Number(button.dataset.step);
+        return this.updateGallery();
+      }
       const keys = target.closest("button[data-reset]")?.dataset.reset;
       if (keys) this.change(Object.fromEntries(keys.split(" ").map(key => [key, undefined])));
     });
@@ -85,6 +101,69 @@ class WeatherPulseEditor extends HTMLElement {
     }
   }
 
+  setFamily(family) {
+    const c = cardConfig(this.config);
+    if (c.live === (family === 'animated')) return;
+    if (family === 'animated') {
+      this.lastStandard = c.layout;
+      this.change({layout: 2, strip_view: c.strip_view === 'classic' ? this.lastAnimated || DEFAULTS.strip_view : c.strip_view});
+    } else {
+      this.lastAnimated = c.strip_view;
+      const layout = this.lastStandard || 1;
+      this.change(layout === 2 ? {layout, strip_view: 'classic'} : {layout});
+    }
+  }
+
+  updateGallery() {
+    const root = this.shadowRoot;
+    const c = cardConfig(this.config);
+    const gallery = root.querySelector('.gallery');
+    const grid = gallery.querySelector('.grid');
+    for (const button of root.querySelectorAll('[data-family]')) {
+      button.setAttribute('aria-pressed', String((button.dataset.family === 'animated') === c.live));
+    }
+    gallery.hidden = !c.live;
+    if (!c.live || !gallery.closest('details').open) {
+      if (grid.childElementCount) grid.replaceChildren();
+      this.pageKey = null;
+      return;
+    }
+    const da = this.language === 'da';
+    const name = key => STRIP_THEMES[key].name[da ? 0 : 1];
+    const filter = gallery.querySelector('[name="category"]');
+    const keys = category => {
+      const first = ['kridtkysten','coast','cliffs','lofoten','boathouse','lighthouse'];
+      const water = [...first,'harbour','pond','islets','reef','pier','waterfall','dunes','bridge','fjord','faroe'];
+      const rest = Object.keys(STRIP_THEMES).filter(k => !first.includes(k))
+        .sort((a,b) => name(a).localeCompare(name(b), this.language));
+      if (category === 'water') return water;
+      if (category === 'light') return rest.filter(k => STRIP_THEMES[k].lightTiles);
+      if (category === 'retro') return ['diner','steam','camper','tram','pier'];
+      return [...first, ...rest];
+    };
+    let choices = keys(filter.value);
+    if (this.selection !== c.strip_theme || this.page == null) {
+      if (!choices.includes(c.strip_theme)) {
+        filter.value = 'all';
+        choices = keys('all');
+      }
+      this.page = Math.floor(choices.indexOf(c.strip_theme) / 4);
+      this.selection = c.strip_theme;
+    }
+    const pages = Math.ceil(choices.length / 4);
+    this.page = (this.page + pages) % pages;
+    const pageKey = [filter.value, this.page, this.language].join(':');
+    if (pageKey !== this.pageKey) {
+      this.pageKey = pageKey;
+      grid.innerHTML = choices.slice(this.page*4, this.page*4+4).map(key =>
+        `<button type="button" data-theme="${key}"><img alt="" decoding="async" src="data:image/webp;base64,${GALLERY[key]}">${escapeHTML(name(key))}</button>`
+      ).join('');
+    }
+    for (const tile of grid.children) tile.setAttribute('aria-pressed', String(tile.dataset.theme === c.strip_theme));
+    gallery.querySelector('.page').textContent = da ? `Side ${this.page+1} af ${pages}` : `Page ${this.page+1} of ${pages}`;
+    gallery.querySelector('.current').textContent = (da ? 'Valgt · ' : 'Selected · ') + name(c.strip_theme);
+  }
+
   sync() {
     const root = this.shadowRoot;
     if (this.language !== this.locale || this.native !== this.hasForm) {
@@ -112,8 +191,9 @@ class WeatherPulseEditor extends HTMLElement {
       }
     }
     root.querySelector('[name="width"]').parentElement.hidden = !!cfg.auto_width;
-    root.querySelector('[name="strip_view"]').parentElement.hidden = cfg.layout !== 2;
-    root.querySelector('[name="strip_theme"]').parentElement.hidden = !cfg.live;
+    this.updateGallery();
+    root.querySelector('[name="layout"]').parentElement.hidden = cfg.live;
+    root.querySelector('[name="strip_view"]').parentElement.hidden = !cfg.live;
     root.querySelector('[name="scene_scale"]').parentElement.hidden = !cfg.live || !cfg.show_current || !cfg.effects;
     root.querySelector('[name="forecast_scale"]').parentElement.hidden = !cfg.live;
   }
@@ -143,6 +223,7 @@ class WeatherPulseEditor extends HTMLElement {
       <div class="row"><label><input type="color" name="${name}">${label}</label>
       <button type="button" aria-label="${t("Nulstil", "Reset")} ${label}" data-reset="${name}">↺</button></div>`;
 
+    this.pageKey = this.page = null;
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;min-width:0;width:100%}
       *{box-sizing:border-box;min-width:0}
@@ -177,6 +258,16 @@ class WeatherPulseEditor extends HTMLElement {
       input[type=checkbox]:before{display:block;content:"";background:var(--field);width:15px;height:15px;border-radius:50%}
       input:checked{background:var(--link)}
       input:checked:before{transform:translateX(15px)}
+      .families,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .families button{padding:9px 5px}
+      .gallery{display:grid;gap:10px}
+      .grid button{position:relative;padding:0 0 7px;overflow:hidden;color:var(--fg)}
+      .grid img{display:block;width:100%;aspect-ratio:2.9;object-fit:cover;margin-bottom:6px}
+      button[aria-pressed=true]{border-color:var(--link);color:var(--link);background:var(--chosen)}
+      .grid button[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:5px;background:var(--link);color:var(--field);border-radius:50%;width:21px;line-height:21px}
+      .pager{display:flex;align-items:center;justify-content:space-between}
+      .pager button{padding:2px 14px;font-size:21px}
+      .current{color:var(--link)}
       :focus-visible{outline:2px solid var(--link);outline-offset:2px}
     </style>
     <section lang="${this.language}">
@@ -185,9 +276,22 @@ class WeatherPulseEditor extends HTMLElement {
         <small>${t("Den sekundære kilde og temperatursensoren er valgfrie. Kortet skifter selv tilbage til den primære kilde.", "The backup source and temperature sensor are optional. The card returns to the primary source automatically.")}</small>
         ${select("language", t("Sprog", "Language"), [["auto", "Home Assistant"], ["da", "Dansk"], ["en", "English"]])}`)}
       ${group("design", t("Design og størrelse", "Design and size"), "M3 4h8v9H3z M15 4h6v5h-6z M3 17h8v3H3z M15 13h6v7h-6z", `
-        ${select("layout", "Design", LAYOUTS.map((pair, i) => [i+1, (i+1)+" · "+pair[da ? 0 : 1]]), true)}
-        ${select("strip_view", t("Visning", "View"), Object.entries(STRIP_VIEWS).map(([key, names]) => [key, names[da ? 0 : 1]]))}
-        ${select("strip_theme", t("Tema", "Theme"), Object.entries(STRIP_THEMES).map(([key, theme]) => [key, theme.name[da ? 0 : 1]]))}
+        <div class="families" role="group" aria-label="${t("Designtype","Design type")}">
+          <button type="button" data-family="animated">${t("Animerede temaer","Animated themes")}</button>
+          <button type="button" data-family="standard">${t("Almindelige layouts","Standard layouts")}</button>
+        </div>
+        ${select("layout", "Layout", LAYOUTS.map((pair,i) => [i+1, i===1 ? t("Vejrstriber · Klassisk","Weather strips · Classic") : pair[da ? 0 : 1]]), true)}
+        <div class="gallery">
+          ${select("category", t("Vis temaer","Show themes"), [["all",t("Alle","All")],["water",t("Kyst og vand","Coast and water")],["light",t("Lette","Light")],["retro","Retro"]])}
+          <div class="grid"></div>
+          <div class="pager">
+            <button type="button" data-step="-1" aria-label="${t("Forrige side","Previous page")}">‹</button>
+            <small class="page" aria-live="polite"></small>
+            <button type="button" data-step="1" aria-label="${t("Næste side","Next page")}">›</button>
+          </div>
+          <small class="current" aria-live="polite"></small>
+        </div>
+        ${select("strip_view", t("Prognosevisning","Forecast view"), Object.entries(STRIP_VIEWS).filter(([key])=>key!=="classic").map(([key,names]) => [key,names[da ? 0 : 1]]))}
         ${select("days", t("Antal dage", "Number of days"), [5,7].map(n => [n, n+t(" dage", " days")]), true)}
         ${toggle("auto_width", t("Automatisk bredde", "Automatic width"))}
         ${range("width", t("Kortbredde", "Card width"), 200, 1200, "px")}

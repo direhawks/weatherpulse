@@ -53,10 +53,13 @@ return class LiveScene {
     const photoKey = hero && photoTiles ? theme : null;
     if ((this.photo?.key ?? null) !== photoKey) {
       this.photo?.disconnect();
-      this.photo = photoKey ? createNature(photoKey, this.redraw) : null;
+      this.photo = !photoKey ? null : STRIP_THEMES[theme].chalk
+        ? createChalkScene(this.redraw) : createNature(photoKey, this.redraw);
     }
     if (hero) {
-      const width = photoKey ? 1296 : 1152;
+      const chalk = STRIP_THEMES[theme].chalk;
+      const width = chalk ? 960 : photoKey ? 1296 : 1152;
+      if (hero.height !== (chalk ? 360 : 432)) hero.height = chalk ? 360 : 432;
       if (hero.width !== width) hero.width = width;
       if (hero.dataset.photo && hero.dataset.photo !== theme) {
         delete hero.dataset.photo;
@@ -65,7 +68,7 @@ return class LiveScene {
       if (this.photo?.focus) hero.style.objectPosition = this.photo.focus + '% center';
       else hero.style.removeProperty('object-position');
     }
-    this.photo?.setWind(data.wind, data.windUnit);
+    this.photo?.setWind(data.wind, data.windUnit, data.bearing, data.cloudCoverage);
     this.state = {...conditions(data.condition), id, draw, poster:lightTiles ? theme : null, iconScale: config.icon_size / 100,
       conditions: data.days.map(d => d.condition)};
     if (!this.active) {
@@ -84,7 +87,7 @@ return class LiveScene {
     if (!this.config.animations || this.motion.matches || clock?.rate === 0) {
       this.timer = setTimeout(this.redraw, 60000);
     } else if (clock) {
-      this.unsubscribe = clock.subscribe(this.step, 25);
+      this.unsubscribe = clock.subscribe(this.step, this.photo?.key === "kridtkysten" ? 60 : 25);
     } else {
       this.timer = setInterval(() => this.step(performance.now()), 40);
     }
@@ -103,7 +106,8 @@ return class LiveScene {
     s.t = this.time;
     if (this.hero) {
       if (this.photo?.ready) {
-        this.photo.paint(this.hero, s, !this.config.animations || this.motion.matches || this.host.pulseFrameClock?.rate === 0);
+        this.photo.paint(this.hero, s, !this.config.animations || this.motion.matches || this.host.pulseFrameClock?.rate === 0,
+          this.host.pulseFrameClock?.rate ?? 25);
         if (this.hero.canvas.dataset.photo !== this.photo.key) this.hero.canvas.dataset.photo = this.photo.key;
         if (this.photo.seasonal && this.hero.canvas.dataset.month !== String(s.month))
           this.hero.canvas.dataset.month = s.month;

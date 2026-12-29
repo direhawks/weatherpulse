@@ -12,10 +12,11 @@ const scenes = ['sky', 'coast', 'extras', 'city', 'pixel', 'sakura', 'reef', 'sa
 // HACS installs one JS module. Keep photos embedded and defer image decoding
 // and all landscape-specific setup until a nature theme is actually used.
 const themes = new Script(parts[0] + '\nSTRIP_THEMES').runInNewContext();
-const image = name => 'data:image/webp;base64,' + readFileSync('src/nature/' + name + '.webp').toString('base64');
+const webp = path => 'data:image/webp;base64,' + readFileSync('src/' + path + '.webp').toString('base64');
+const image = name => webp('nature/' + name);
 const backgrounds = {};
 for (const [key, theme] of Object.entries(themes)) {
-  if (!theme.photoTiles) continue;
+  if (!theme.photoTiles || theme.chalk) continue;
   backgrounds[key] = theme.seasonal
     ? Object.fromEntries(['spring', 'summer', 'autumn', 'winter'].map(season =>
       [season, image('seasons/' + key + '-' + season)]))
@@ -23,10 +24,21 @@ for (const [key, theme] of Object.entries(themes)) {
 }
 const nature = ['waves', 'weather', 'wildlife', 'landscape', 'botany', 'seasons', 'special', 'view']
   .map(name => read('src/nature/' + name + '.js'));
+const chalk = name => webp('kridtkysten/' + name);
+const chalkAssets = {
+  art: ['spring','summer','autumn','winter'].map(chalk),
+  tower: chalk('tower'), moon: chalk('moon'),
+  seaFrames: Array.from({length:24}, (_,i) => chalk('sea-' + i))
+};
+const gallery = JSON.parse(read('src/gallery.json'));
+if (Object.keys(themes).some(key => !gallery[key])) throw new Error('Missing theme preview');
 const code = [
   '// WeatherPulse ' + version,
   '(() => {', '"use strict";',
   'const CARD_CSS = ' + JSON.stringify(read('src/card.css') + '\n' + read('src/compact.css')) + ';',
+  'const GALLERY = ' + JSON.stringify(gallery) + ';',
+  'const chalkAssets = ' + JSON.stringify(chalkAssets) + ';',
+  read('src/kridtkysten/scene.js'),
   'let NatureView;',
   'function createNature(theme, redraw) {',
   '  NatureView ??= (() => {', 'const backgrounds = ' + JSON.stringify(backgrounds) + ';',

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Choose animated themes in a four-tile gallery with category filters, separate from standard layouts. Existing dashboard settings are preserved.
+- Add Kridtkysten (Chalk Coast) with seasonal scenery, wind-driven waves and a rotating beacon. ThemePulse controls motion up to 60 FPS.
+
 ## 1.4.1
 
 - Use uniform forecast backgrounds by default. Turn on weather-based tints in the editor or with `weather_tint: true` to restore the previous colours.

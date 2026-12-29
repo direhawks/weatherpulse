@@ -39,7 +39,7 @@ test("Theme palettes respect overrides and both scales have independent limits",
 
 test("Seasonal themes have distinct bilingual names, usable tile painters and editable palettes", () => {
   const seasonal = Object.entries(STRIP_THEMES).filter(([, theme]) => theme.seasonal);
-  assert.equal(seasonal.length, 20);
+  assert.equal(seasonal.length, 21);
   for (const locale of [0, 1]) {
     const labels = seasonal.map(([, theme]) => theme.name[locale].trim());
     assert.ok(labels.every(Boolean));
@@ -110,5 +110,41 @@ test("Light scenes have unique labels, valid forecast motifs and matching palett
     assert.equal(inks[strip_theme].length,6);
     assert.equal(cardConfig({strip_theme}).strip_theme,strip_theme);
     assert.equal(cardConfig({strip_theme,background:"#102030"}).background,"#102030");
+  }
+});
+
+test('Kridtkysten follows the shared clock, including pause and visibility', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../src/scenes/live.js'), 'utf8');
+  const timers = [], rates = [];
+  const Scene = vm.runInNewContext('(() => {' + src + '})()', {
+    document: {hidden: false}, setTimeout: (_, ms) => timers.push(ms), setInterval: () => assert.fail()
+  });
+  const clock = {subscribe(_, cap) { rates.push(Math.min(this.rate, cap)); }};
+  const scene = Object.assign(Object.create(Scene.prototype), {
+    host: {pulseFrameClock: clock}, visible: true, config: {animations: true},
+    motion: {matches: false}, photo: {key: 'kridtkysten'}
+  });
+  for (const rate of [10, 15, 20, 25, 30, 45, 60, 0]) {
+    clock.rate = rate;
+    scene.schedule();
+  }
+  scene.visible = false;
+  clock.rate = 60;
+  scene.schedule();
+  assert.deepEqual(rates, [10, 15, 20, 25, 30, 45, 60]);
+  assert.deepEqual(timers, [60000]);
+  scene.visible = true;
+  scene.photo.key = 'cliffs';
+  scene.schedule();
+  assert.equal(rates.at(-1), 25);
+});
+
+test('each animated theme has one compact WebP thumbnail', () => {
+  const gallery = require('../src/gallery.json');
+  assert.deepEqual(Object.keys(gallery).sort(), Object.keys(STRIP_THEMES).sort());
+  for (const value of Object.values(gallery)) {
+    const bytes = Buffer.from(value, 'base64');
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.ok(bytes.length < 16384);
   }
 });

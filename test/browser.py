@@ -17,7 +17,7 @@ SEASONAL_THEMES = (
 PHOTO_THEMES = ("dunes", "autumn", "lofoten", "faroe", *SEASONAL_THEMES)
 THEMES = ("coast", "paper", "city", "pixel", "fjord", "sakura", "reef", "savanna", "rail", "orbit",
           "islets", "tuscany", "gondola", "kyoto", "polder", "stargazer", "skyline", "ember", "mesa", "lanterns",
-          *PHOTO_THEMES)
+          "kridtkysten", *PHOTO_THEMES)
 COMPACT = ("curve", "mini", "side", "glass", "rows")
 
 # No dashboard or network access. The card and editor consume the same states.
@@ -287,7 +287,7 @@ def check_live_themes(page, card):
     # Each combination must paint a complete first frame even with motion disabled.
     page.emulate_media(reduced_motion="reduce")
     for theme in THEMES:
-        if theme in PHOTO_THEMES:
+        if theme in PHOTO_THEMES or theme == "kridtkysten":
             card.evaluate("(card, strip_theme) => card.setConfig({...settings, strip_theme})", theme)
             expect(card.locator("canvas.live-hero")).to_have_attribute("data-photo", theme)
         # Reuse the column width across views to avoid unnecessary resize passes.
@@ -330,7 +330,7 @@ def check_live_themes(page, card):
                   }
                 """, [theme, view, days, width])
                 photo = info.pop("photo", None)
-                assert photo == (theme if theme in PHOTO_THEMES else None), (theme, view, days, width, photo)
+                assert photo == (theme if theme in PHOTO_THEMES or theme == "kridtkysten" else None), (theme, view, days, width, photo)
                 assert all(info.values()), (theme, view, days, width, info)
 
     for view in ("full", *COMPACT):
@@ -392,22 +392,42 @@ def check_editor(page, card):
     design = editor.locator('[name="layout"]')
     expect(design).to_have_value("2")
     expect(design.locator("option:checked")).to_contain_text("Vejrstriber")
-    theme = editor.locator('[name="strip_theme"]')
     view = editor.locator('[name="strip_view"]')
     expect(view).to_have_value("curve")
-    expect(view.locator("option:checked")).to_contain_text("Kurve")
-    expect(theme).to_have_value("fjord")
-    assert set(theme.locator("option").evaluate_all("opts => opts.map(o => o.value)")) == set(THEMES)
-    assert set(view.locator("option").evaluate_all("opts => opts.map(o => o.value)")) == {*COMPACT, "full", "classic"}
-    theme.select_option("orbit")
+    expect(design).to_be_hidden()
+    assert set(view.locator("option").evaluate_all("opts => opts.map(o => o.value)")) == {*COMPACT, "full"}
+    tiles = editor.locator("button[data-theme]")
+    expect(tiles).to_have_count(4)
+    expect(editor.locator('button[data-theme="fjord"]')).to_have_attribute("aria-pressed", "true")
+    category = editor.locator('[name="category"]')
+    category.select_option("water")
+    expect(card.locator("ha-card")).to_have_attribute("data-theme","fjord")
+    editor.locator('[data-theme="kridtkysten"]').click()
+    expect(card.locator(".live-hero")).to_have_attribute("data-photo","kridtkysten")
+    category.select_option("all")
+    seen = set()
+    for _ in range(12):
+        seen.update(tiles.evaluate_all("opts => opts.map(o => o.dataset.theme)"))
+        assert editor.locator(".grid img").count() <= 4
+        editor.locator('[data-step="1"]').evaluate("b => b.click()")
+    assert seen == set(THEMES)
+    expect(card.locator("ha-card")).to_have_attribute("data-theme", "kridtkysten")
     view.select_option("side")
-    expect(card.locator("ha-card")).to_have_attribute("data-view", "side")
-    expect(card.locator("ha-card")).to_have_attribute("data-theme", "orbit")
-    for choice in ("coast", "dunes", "orchard"):
-        theme.select_option(choice)
+
+    def choose(key):
+        for _ in range(12):
+            tile = editor.locator(f'button[data-theme="{key}"]')
+            if tile.count():
+                tile.click()
+                return
+            editor.locator('[data-step="1"]').evaluate("b => b.click()")
+        raise AssertionError(key)
+
+    for choice in ("orbit","coast","dunes","orchard"):
+        choose(choice)
         expect(view).to_have_value("side")
         expect(card.locator("ha-card")).to_have_attribute("data-theme", choice)
-    expect(theme.locator("option:checked")).to_contain_text("Æblehaven")
+    expect(editor.locator(".current")).to_contain_text("Æblehaven")
     expect(card.locator("canvas.live-hero")).to_have_attribute("data-photo", "orchard")
 
     def heights():
@@ -415,8 +435,8 @@ def check_editor(page, card):
                 for selector in ("canvas.live-hero", ".forecast")]
 
     for style, choice, label in (("curve", "diner", "Neon & krom"), ("full", "lighthouse", "Fyrtårnet")):
-        theme.select_option(choice)
-        expect(theme.locator("option:checked")).to_contain_text(label)
+        choose(choice)
+        expect(editor.locator(".current")).to_contain_text(label)
         expect(card.locator("canvas.live-hero")).to_have_attribute("data-photo", choice)
         view.select_option(style)
         hero, forecast = heights()
@@ -430,10 +450,18 @@ def check_editor(page, card):
         assert cfg["scene_scale"] == 150 and cfg["forecast_scale"] == 140
         editor.locator('[data-key="design"] button[data-reset]').click()
         assert heights() == [hero, forecast]
+    editor.locator('[data-family="standard"]').click()
+    expect(editor.locator('.gallery')).to_be_hidden()
+    design.select_option('2')
+    expect(card.locator('canvas.live-hero')).to_have_count(0)
+    editor.locator('[data-family="animated"]').click()
+    expect(editor.locator('.current')).to_contain_text('Fyrtårnet')
+    expect(view).to_have_value('full')
+    editor.locator('[data-family="standard"]').click()
     for layout in [1, 3, 5, 6, 7, 8, 9, 10, 2, 4]:
         design.select_option(str(layout))
         expect(card.locator(f".forecast.l{layout}")).to_be_visible()
-        expect(card.locator("canvas.live-hero")).to_have_count(int(layout == 2))
+        expect(card.locator("canvas.live-hero")).to_have_count(0)
     editor.locator('[name="days"]').select_option("7")
     expect(card.locator("[data-day]")).to_have_count(7)
     editor.locator('[name="auto_width"]').click()
@@ -509,7 +537,7 @@ def main():
         expect(card.locator("button[data-day]")).to_have_count(5)
         if args.shot:
             card.evaluate("""card => {
-              card.setConfig({...settings, strip_theme: "boathouse", strip_view: "mini"});
+              card.setConfig({...settings, strip_theme: "kridtkysten", strip_view: "mini"});
               const sun = {state: "above_horizon", attributes: {
                 elevation: 26,
                 next_rising: "2026-10-13T05:40:00Z",
@@ -517,7 +545,7 @@ def main():
               }};
               card.hass = {...fixture, states: {...fixture.states, "sun.sun": sun}};
             }""")
-            expect(card.locator("canvas.live-hero")).to_have_attribute("data-photo", "boathouse")
+            expect(card.locator("canvas.live-hero")).to_have_attribute("data-photo", "kridtkysten")
             expect(card.locator("canvas.live-hero")).to_have_attribute("data-month", "10")
             target = ROOT / "assets/preview.png"
             target.parent.mkdir(exist_ok=True)
