@@ -24,6 +24,9 @@ const STRIP_VIEWS = {
 };
 // Theme colours are defaults only. Explicit overrides survive design changes.
 const STRIP_THEMES = {
+  kridtkysten: { name: ['Kridtkysten', 'Chalk Coast'], photoTiles: 'coast', seasonal: true, chalk: true, colours: {
+    background: '#0e1c20', text_color: '#f1f8ff', warm_color: '#ffdb91', cold_color: '#94e6e1', rain_color: '#a4d8ff'
+  } },
   coast: { name: ['Vesterhavet', 'North Sea'], colours: {
     background: '#101f2e', text_color: '#f1f8ff', warm_color: '#ffdb91', cold_color: '#94e6e1', rain_color: '#a4d8ff'
   } },

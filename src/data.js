@@ -190,7 +190,7 @@ const WeatherFeed = (() => {
         fallback: !!entity && entity !== this.config.entity,
         condition: weather?.state || "unavailable",
         temperature: localTemperature(sensor, temperatureUnit) ?? number(attributes.temperature),
-        temperatureUnit, wind: number(attributes.wind_speed),
+        temperatureUnit, wind: number(attributes.wind_speed), cloudCoverage: number(attributes.cloud_coverage),
         windUnit: attributes.wind_speed_unit || units?.wind_speed || "km/h",
         bearing: bearing(attributes.wind_bearing), humidity: number(attributes.humidity),
         precipitationUnit: attributes.precipitation_unit || units?.accumulated_precipitation || "mm",

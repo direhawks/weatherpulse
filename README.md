@@ -14,10 +14,10 @@ For a manual installation, copy [weatherpulse-card.js](https://github.com/direha
 
 Select your main weather entity. A second weather entity and a local temperature sensor are optional. The editor offers Danish and English labels, layout and size controls, colours, opacity, display options and animation settings.
 
-Under **Design and size → Weather strips**, choose **View** and **Theme** independently. Cards without a view now use **Curve** with **Northern lights** by default. Choose **Classic** for the original Weather strips.
+Under **Design and size**, choose **Animated themes** to browse the gallery or **Standard layouts** for classic designs. The forecast view is independent of the theme. Cards without a view now use **Curve** with **Northern lights** by default. Choose **Classic** for the original Weather strips.
 
 - Use any compact view (`curve`, `mini`, `side`, `glass`, `rows`) or `full` with any theme.
-- Choose from 44 animated themes. The 20 seasonal scenes follow the month in the Home Assistant time zone. The active weather provider controls rain and snow. Images are bundled with the card.
+- Choose from 45 animated themes. The 21 seasonal scenes follow the month in the Home Assistant time zone. The active weather provider controls rain and snow. Images are bundled with the card.
 - Scale **Top animation** (70–150%) and **Forecast** (75–140%) separately. Both start at 100%.
 
 | Theme group | `strip_theme` values |
@@ -25,6 +25,7 @@ Under **Design and size → Weather strips**, choose **View** and **Theme** inde
 | Original | `coast`, `paper`, `city`, `pixel`, `fjord`, `sakura`, `reef`, `savanna`, `rail`, `orbit` |
 | Light (cached scenery) | `islets`, `tuscany`, `gondola`, `kyoto`, `polder`, `stargazer`, `skyline`, `ember`, `mesa`, `lanterns` |
 | Landscapes | `dunes`, `autumn`, `lofoten`, `faroe` |
+| Seasonal coast | `kridtkysten` (ThemePulse controls motion from 10 to 60 FPS) |
 | Seasonal nature | `orchard`, `boathouse`, `windmill`, `bridge`, `cliffs`, `church`, `pond`, `beeches`, `harbour`, `oak` |
 | Seasonal retro | `diner`, `steam`, `camper`, `tram`, `pier` |
 | Seasonal blues | `lighthouse`, `cabin`, `glacier`, `waterfall`, `observatory` |
