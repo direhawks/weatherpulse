@@ -1017,8 +1017,7 @@ function createChalkScene(redraw) {
     }
   }
 
-  const motionSets = new Map(),
-    compressed = new Array(24);
+  const motionSets = new Map();
   function decodeSheet(key) {
     // Decode off the animation path. Only retain compressed bytes after the sheet leaves view.
     const fallback = () => {
@@ -1027,8 +1026,9 @@ function createChalkScene(redraw) {
       return img.decode().then(() => img);
     };
     if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') return fallback();
-    if (!compressed[key]) compressed[key] = fetch(seaFrames[key]).then((r) => r.blob());
-    return compressed[key].then((b) => createImageBitmap(b)).catch(fallback);
+    // Original data URLs are shared by all cards. Do not retain a second
+    // copy of the complete sea animation for each card.
+    return fetch(seaFrames[key]).then((r) => r.blob()).then((b) => createImageBitmap(b)).catch(fallback);
   }
   function loadChunk(level, num) {
     let key = level * 12 + num,
@@ -1065,12 +1065,12 @@ function createChalkScene(redraw) {
     }
     return entry.ready ? entry.img : null;
   }
-  const { art, seaFrames } = chalkAssets,
+  const { art, seaFrames, tower: towerUrl, moon: moonUrl } = getChalkAssets(),
     images = [],
     tower = new Image(),
     moonImg = new Image();
-  tower.src = chalkAssets.tower;
-  moonImg.src = chalkAssets.moon;
+  tower.src = towerUrl;
+  moonImg.src = moonUrl;
   const lamps = Promise.all([tower.decode(), moonImg.decode()]);
   const conditionsMap = {
     sunny: 0,

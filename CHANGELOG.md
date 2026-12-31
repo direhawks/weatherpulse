@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1
+
+Reduce the size of embedded WebP images and load the coastal animation assets only when needed. All themes remain available offline.
+
 ## 1.5.0
 
 - Choose animated themes in a four-tile gallery with category filters, separate from standard layouts. Existing dashboard settings are preserved.
